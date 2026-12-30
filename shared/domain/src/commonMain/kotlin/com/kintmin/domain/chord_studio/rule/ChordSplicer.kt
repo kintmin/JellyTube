@@ -7,9 +7,26 @@ private class SharedSlot(val startTick: Int, val middle: Int, val endTick: Int, 
 
 /**
  * 치는 방식은 저마다 칸을 통째로 채운다. 그래서 두 화음이 나눠 쓰는 칸은 앞 화음으로만 친 것과 뒤 화음으로만 친 것을 가운데에서
- * 잇는다.
+ * 잇고, 반 칸뿐인 끝 화음은 울릴 때마다 가운데에서 그치게 한다. 거꾸로 치거나 되풀이하면 끝 화음 뒤에도 다른 화음이 온다.
  */
 internal fun VoicedProgression.playSharing(play: VoicedProgression.() -> Phrase): Phrase {
+    val phrase = playSpliced(play)
+    val ends = phrase.chords.drop(1).map { it.startTick } + phrase.endTick
+    return phrase.chords.zip(ends).filter { (cue, _) -> cue.chord.source.endsHalfway }
+        .foldRight(phrase) { (cue, end), rest -> rest.without(cue.startTick + middleOf(end - cue.startTick), end) }
+}
+
+/** [from] 부터 [until] 까지 덜어 내고 뒤를 당긴 것. */
+private fun Phrase.without(from: Int, until: Int): Phrase {
+    fun pulled(tick: Int) = if (tick < until) tick else tick - (until - from)
+    fun List<MelodyNote>.without() = mapNotNull { note ->
+        val isUntouched = note.startTick >= until || note.endTick <= from
+        if (isUntouched) note.copy(startTick = pulled(note.startTick)) else note.between(note.startTick, from - RELEASE)
+    }
+    return Phrase(bass.without(), upper.without(), chords.map { VoicedCue(pulled(it.startTick), it.chord) }, pulled(endTick), lead)
+}
+
+private fun VoicedProgression.playSpliced(play: VoicedProgression.() -> Phrase): Phrase {
     val (laters, firsts) = chords.partition { it.source.isLater }
     if (laters.isEmpty()) return play()
     val laterBySlot = laters.filterNot { it.source.isApproach }.associateBy { it.source.slot }
@@ -55,6 +72,24 @@ private fun List<SharedSlot>.splice(first: List<MelodyNote>, second: List<Melody
     }
     return (before + after).merged()
 }
+
+/** 같은 화음이 다음 칸까지 이어지면 다시 치지 않고 누르고 있는다. */
+internal fun Phrase.sustained(): Phrase {
+    val cues = chords.mapIndexed { index, cue ->
+        if (cue.chord.continues(chords.getOrNull(index - 1)?.chord)) VoicedCue(cue.startTick, cue.chord, isHeld = true) else cue
+    }
+    val held = cues.filter { it.isHeld }.map { it.startTick }.toSet()
+    if (held.isEmpty()) return this
+    fun List<MelodyNote>.tied(): List<MelodyNote> = groupBy { it.midi }.values.flatMap { notes ->
+        notes.sortedBy { it.startTick }.fold(emptyList<MelodyNote>()) { tied, note ->
+            if (note.startTick in held) tied.dropLast(1) + tied.last().run { copy(lengthTick = note.endTick - startTick) } else tied + note
+        }
+    }.sortedWith(compareBy({ it.startTick }, { it.midi }))
+    return Phrase(bass.tied(), upper.tied(), cues, endTick, lead)
+}
+
+private fun ChordVoices.continues(before: ChordVoices?): Boolean =
+    before != null && source.link == before.source.link && !source.isApproach && !before.source.isApproach && keys.all == before.keys.all
 
 /** 16분음표가 안 되게 남으면 잡음처럼 들려 치지 않는다. */
 internal fun MelodyNote.between(start: Int, end: Int): MelodyNote? =

@@ -2,6 +2,7 @@ package com.kintmin.presentation.ui.chord_studio
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordPerformance
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
@@ -10,6 +11,7 @@ import com.kintmin.domain.chord_studio.model.ChordSection
 import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.SongPartKind
 import com.kintmin.domain.chord_studio.model.SongTheme
+import com.kintmin.domain.chord_studio.model.SoundDirection
 import com.kintmin.domain.chord_studio.model.ThemeFlow
 import com.kintmin.domain.chord_studio.model.Tune
 import com.kintmin.domain.chord_studio.model.TuneForm
@@ -19,8 +21,8 @@ import com.kintmin.domain.chord_studio.rule.browse
 import com.kintmin.domain.chord_studio.rule.changingForm
 import com.kintmin.domain.chord_studio.rule.continuedBy
 import com.kintmin.domain.chord_studio.rule.firstBetween
-import com.kintmin.domain.chord_studio.rule.hasMelody
-import com.kintmin.domain.chord_studio.rule.hasRoom
+import com.kintmin.domain.chord_studio.rule.hasSoundAhead
+import com.kintmin.domain.chord_studio.rule.heading
 import com.kintmin.domain.chord_studio.rule.lengthening
 import com.kintmin.domain.chord_studio.rule.moving
 import com.kintmin.domain.chord_studio.rule.movingSkeleton
@@ -100,19 +102,20 @@ class ChordStudioViewModel(
     /** 만들던 곡에 든 음원의 소리. */
     private var pcmOf: (MelodyMaterial) -> MelodyPcm? = { null }
 
-    /** 리듬이나 소리를 바꾸면 다시 들려줄 것. */
+    /** 소리를 바꾸면 다시 들려줄 것. */
     private var heardSample: ChordSample? = null
 
     /** 마지막에 들려줄 때 쓴 우연. 붙일 때 새로 뽑으면 들은 것과 다른 음이 붙는다. */
     private val heardSeeds = mutableMapOf<ChordSample, Int>()
     private var soundingFollower: Job? = null
+
+    /** 새로 시작할 때마다 셋 다 비운다. */
     private var history = EditHistory<Step>()
+    private var variationHistory = EditHistory<ChordVariation>()
+    private var tuneHistory = EditHistory<TuneStep>()
 
     /** 테마마다 다음에 바꿔 들려줄 곡. */
     private val songBrowsers = mutableMapOf<SongTheme, Iterator<ChordSample.Varied>>()
-
-    /** 변주와 멜로디까지 통째로 갈아 끼울 때마다 새것이 된다. */
-    private var song = Song(theme = null)
 
     private val intents = Channel<ChordStudioIntent>(Channel.UNLIMITED)
 
@@ -155,8 +158,8 @@ class ChordStudioViewModel(
 
             is ChordStudioIntent.OnSelectStartingPoint -> changeSamples { it.copy(startingPoint = intent.startingPoint) }
             is ChordStudioIntent.OnChooseTheme -> {
-                startSong(_uiState.value.songOf(intent.theme))
-                _uiState.update { it.copy(stage = Stage.LINKING, feeling = null, style = null) }
+                start(_uiState.value.songOf(intent.theme))
+                _uiState.update { it.copy(feeling = null) }
             }
 
             is ChordStudioIntent.OnClickOtherSong -> browseSong(intent.theme, steps = 1)
@@ -170,13 +173,6 @@ class ChordStudioViewModel(
             is ChordStudioIntent.OnSelectFeeling -> {
                 changeSamples { it.copy(feeling = intent.feeling) }
                 if (_uiState.value.stage == Stage.CHOOSING_TUNE) showTunes(TUNE_COUNT)
-            }
-
-            is ChordStudioIntent.OnSelectStyle -> changeSamples { it.copy(style = intent.style) }
-            is ChordStudioIntent.OnSelectPattern -> {
-                // 변주에는 치는 방식이 들어 있어, 다시 들려줘도 고른 리듬이 들리지 않는다.
-                if (heardSample is ChordSample.Varied) heardSample = null
-                changeSound { it.copy(pattern = intent.pattern) }
             }
 
             is ChordStudioIntent.OnSelectInstrument -> changeSound { it.copy(instrument = intent.instrument) }
@@ -194,34 +190,34 @@ class ChordStudioViewModel(
                 playOrStop(state.previewOf(intent.phrase) ?: return, links)
             }
 
-            is ChordStudioIntent.OnClickShowChord -> {
-                if (_uiState.value.sounding?.sample != intent.sample) stop()
-                _uiState.update { it.copy(openedSample = intent.sample) }
-            }
-
-            ChordStudioIntent.OnDismissChord -> {
-                stop()
-                _uiState.update { it.copy(openedSample = null) }
-            }
-
             is ChordStudioIntent.OnChangeStage -> changeStage(intent.stage)
 
             is ChordStudioIntent.OnStartLinking -> startLinking(intent.progression)
-            ChordStudioIntent.OnDiscardSong -> discardSong()
+            ChordStudioIntent.OnDiscardSong -> discard()
 
             is ChordStudioIntent.OnSelectLink -> {
-                changeSamples { it.copy(stage = Stage.LINKING, openedSample = null, selectedLink = intent.index) }
+                changeSamples { it.copy(stage = Stage.LINKING, selectedLink = intent.index) }
                 playSelectedLink()
             }
 
             is ChordStudioIntent.OnClickLink ->
                 if (_uiState.value.selectedLink != null) {
-                    editLink { index -> replacing(index, intent.next.chord) to index }
+                    editLink { index -> replacing(index, intent.next.chord, intent.next.direction) to index }
                 } else {
                     linkAtEnd { it + intent.next }
                 }
 
-            is ChordStudioIntent.OnSelectLinkingUnit -> changeSamples { it.copy(chosenUnit = intent.unit) }
+            is ChordStudioIntent.OnSelectDirectChord ->
+                if (_uiState.value.selectedLink != null) {
+                    editLink { index -> replacing(index, intent.chord) to index }
+                } else {
+                    _uiState.update { it.copy(directChord = intent.chord) }
+                    val state = _uiState.value
+                    play(state.directSample ?: return, links = (state.linkToChoose..state.linkToChoose).takeIf { state.soFar != null })
+                }
+
+            is ChordStudioIntent.OnSelectDirection -> selectDirection(intent.direction)
+            is ChordStudioIntent.OnSelectChoosingWay -> changeSamples { it.copy(chosenWay = intent.way) }
             is ChordStudioIntent.OnLinkPhrase -> linkAtEnd { it + intent.phrase }
 
             ChordStudioIntent.OnInsertLink ->
@@ -234,16 +230,18 @@ class ChordStudioViewModel(
                 editLink { index -> moving(index, index + intent.steps)?.let { it to index + intent.steps } }
 
             is ChordStudioIntent.OnLengthenLink -> {
-                val refusal = if (intent.halves > 0) {
-                    "다음 화음이 짧아 더 늘릴 수 없습니다. 다음 화음을 빼면 이 화음이 이어집니다."
-                } else {
-                    "마지막 화음은 더 줄일 수 없습니다. 곡이 마디 가운데에서 끝나게 됩니다."
+                val keepsRest = _uiState.value.placement?.hasSoundAhead == true
+                editLink(refusal = "다음 화음이 짧아 더 늘릴 수 없습니다. 다음 화음을 빼면 이 화음이 이어집니다.") { index ->
+                    lengthening(index, intent.halves, keepsRest)?.let { it to index }
                 }
-                editLink(refusal) { index -> lengthening(index, intent.halves)?.let { it to index } }
             }
 
             is ChordStudioIntent.OnSelectStart ->
-                _uiState.value.progression?.let { changeProgression(it.startingOn(intent.start)) }
+                if (_uiState.value.stage == Stage.CHOOSING) {
+                    changeSamples { it.copy(start = intent.start) }
+                } else {
+                    _uiState.value.progression?.let { changeProgression(it.startingOn(intent.start)) }
+                }
 
             is ChordStudioIntent.OnSelectBass ->
                 editLink { index -> replacing(index, chords[index].copy(bassInterval = intent.interval)) to index }
@@ -257,29 +255,14 @@ class ChordStudioViewModel(
             ChordStudioIntent.OnClickUndo -> currentStep()?.let(history::undo)?.let(::restore)
             ChordStudioIntent.OnClickRedo -> currentStep()?.let(history::redo)?.let(::restore)
 
-            is ChordStudioIntent.OnStartVarying -> {
-                startSong(intent.sample)
-                _uiState.update { it.copy(stage = Stage.VARYING) }
-            }
-
             is ChordStudioIntent.OnSelectTechniqueGroup -> changeSamples { it.copy(techniqueGroup = intent.group) }
             is ChordStudioIntent.OnSelectTempo -> changeVariation { it.copy(tempo = intent.tempo) }
-            is ChordStudioIntent.OnSelectDynamics -> changeVariation { it.copy(dynamics = intent.dynamics) }
 
             is ChordStudioIntent.OnToggleTechnique ->
                 changeVariation { if (intent.technique in it.techniques) it - intent.technique else it + intent.technique }
 
-            is ChordStudioIntent.OnClickShowTechnique -> {
-                if (_uiState.value.sounding?.sample != _uiState.value.varied) stop()
-                _uiState.update { it.copy(openedTechnique = intent.technique) }
-            }
-
-            ChordStudioIntent.OnDismissTechnique -> _uiState.update { it.copy(openedTechnique = null) }
-
-            ChordStudioIntent.OnClickUndoVariation ->
-                song.variationHistory.undo(VariationStep(_uiState.value.chosenVariation))?.let(::restoreVariation)
-            ChordStudioIntent.OnClickRedoVariation ->
-                song.variationHistory.redo(VariationStep(_uiState.value.chosenVariation))?.let(::restoreVariation)
+            ChordStudioIntent.OnClickUndoVariation -> variationHistory.undo(_uiState.value.variation)?.let(::restoreVariation)
+            ChordStudioIntent.OnClickRedoVariation -> variationHistory.redo(_uiState.value.variation)?.let(::restoreVariation)
 
             ChordStudioIntent.OnClickMoreTunes -> showTunes(_uiState.value.tunes.size + TUNE_COUNT)
             is ChordStudioIntent.OnChooseTune -> {
@@ -307,8 +290,8 @@ class ChordStudioViewModel(
                 changeSamples { it.copy(stage = Stage.CHOOSING_TUNE) }
             }
 
-            ChordStudioIntent.OnClickUndoTune -> song.tuneHistory.undo(TuneStep(_uiState.value.tune))?.let(::restoreTune)
-            ChordStudioIntent.OnClickRedoTune -> song.tuneHistory.redo(TuneStep(_uiState.value.tune))?.let(::restoreTune)
+            ChordStudioIntent.OnClickUndoTune -> tuneHistory.undo(TuneStep(_uiState.value.tune))?.let(::restoreTune)
+            ChordStudioIntent.OnClickRedoTune -> tuneHistory.redo(TuneStep(_uiState.value.tune))?.let(::restoreTune)
 
             is ChordStudioIntent.OnSelectSongForm -> changeSamples { it.copy(songForm = intent.form) }
             is ChordStudioIntent.OnSelectContrast -> {
@@ -336,23 +319,16 @@ class ChordStudioViewModel(
     private fun paste(sample: ChordSample) {
         val placement = _uiState.value.placement ?: return
         stop()
-        _uiState.update { it.copy(openedSample = null) }
         val chords = perform(sample)
-        val hasTune = chords.score.chordSections.any { it.song.tune != null }
         // 붙이는 쪽에서 거절하면 이 화면이 이미 닫힌 뒤라, 고르던 화음을 둔 채 여기서 알린다.
         if (placement.place(chords).performance.score.layers.size > MelodyScore.MAX_LAYER_COUNT) {
+            val hasTune = chords.score.chordSections.any { it.song.tune != null }
             val way = if (hasTune) "멜로디를 빼거나" else "화음을 줄이거나"
             val message = "레이어는 ${MelodyScore.MAX_LAYER_COUNT}개까지입니다. $way 레이어를 지워 주세요."
             eventChannel.trySend(ChordStudioEvent.ShowToast(message))
             return
         }
-        if (placement.section != null) {
-            forget()
-        } else {
-            // 다음 자리에서 열면 방금 붙인 것에 이어질 화음부터 보이고, 멜로디도 방금 붙인 것에 이어 새로 고른다.
-            if (hasTune) changeTune(null)
-            _uiState.update { it.copy(stage = Stage.CHOOSING, selectedLink = null) }
-        }
+        if (placement.section != null) forget() else discard()
         eventChannel.trySend(ChordStudioEvent.Paste(chords))
     }
 
@@ -410,37 +386,25 @@ class ChordStudioViewModel(
         play(next.current)
     }
 
-    /** 이은 화음은 버리지 않고 새 자리의 앞 화음에 다시 잇는다. */
     private fun moveTo(placement: ChordPlacement) {
         heardSample = null
         // 붙일 자리가 바뀌면 조와 앞 화음이 달라져 바꿔 듣던 곡도 맞지 않는다.
         songBrowsers.clear()
         _uiState.update {
-            it.copy(
+            it.discarded().copy(
                 placement = placement,
                 browsedSongs = emptyMap(),
-                // 박자가 달라지면 고른 마디가 없을 수 있다.
-                selectedBar = null,
                 // 이미 시작한 곡에서는 새로 시작하는 것보다 이어 가는 것이 먼저다.
                 startingPoint = if (placement.preceding.isEmpty()) StartingPoint.THEME else StartingPoint.CHORD,
                 instrument = placement.instrument ?: it.instrument,
-                progression = it.progression?.after(placement.preceding),
-                // 멜로디가 있는 자리에는 새로 얹지 않고, 뒤에 다른 것이 있는 자리에서는 한 곡으로 펼치지 않는다.
-                stage = when {
-                    placement.hasMelody -> minOf(it.stage, Stage.VARYING)
-                    placement.hasRoom -> it.stage
-                    else -> minOf(it.stage, Stage.EDITING_TUNE)
-                },
             )
         }
-        if (_uiState.value.stage >= Stage.CHOOSING_TUNE) startTuning()
     }
 
     /** 붙일 때 만든 것을 그대로 펼친다. */
     private fun reopen(placement: ChordPlacement, section: ChordSection, link: Int?) {
         val (progression, variation, tune, theme) = section.song
-        history = EditHistory()
-        song = Song(theme)
+        clearHistories()
         _uiState.update {
             ChordStudioUiState(
                 placement = placement,
@@ -450,9 +414,9 @@ class ChordStudioViewModel(
                 isSongOptionsExpanded = it.isSongOptionsExpanded,
                 progression = progression,
                 selectedLink = link,
-                chosenVariation = variation,
+                variation = variation,
                 tune = tune,
-            )
+            ).run { copy(started = varied) }
         }
     }
 
@@ -461,18 +425,23 @@ class ChordStudioViewModel(
         _uiState.update { ChordStudioUiState(isSongOptionsExpanded = it.isSongOptionsExpanded) }
     }
 
-    private fun startSong(sample: ChordSample.Varied) {
-        if (_uiState.value.varied == sample) {
-            showProgression(sample.progression)
-        } else {
-            replaceWith(Step(sample.progression, selectedLink = null, sample.variation, sample.tune, Song(sample.theme)))
+    /** 처음 고르는 자리에서 고른 것으로 시작한다. */
+    private fun start(song: ChordSample.Varied) {
+        clearHistories()
+        showProgression(song.progression)
+        _uiState.update {
+            it.copy(stage = Stage.LINKING, theme = song.theme, variation = song.variation, tune = song.tune)
+                .run { copy(started = varied) }
         }
     }
 
-    private fun replaceWith(step: Step) {
-        currentStep()?.let(history::record)
-        restore(step)
+    private fun clearHistories() {
+        history = EditHistory()
+        variationHistory = EditHistory()
+        tuneHistory = EditHistory()
     }
+
+    private fun discard() = changeSamples { it.discarded() }
 
     /** 고른 흐름을 다시 누른 것이면 뒤에 더 이은 화음을 지킨다. */
     private fun selectFlow(flow: ThemeFlow) {
@@ -487,26 +456,8 @@ class ChordStudioViewModel(
     }
 
     /** 화음을 고르는 자리에서 고른 [progression] 으로 잇기 시작한다. */
-    private fun startLinking(progression: ChordProgression) {
-        val state = _uiState.value
-        val continued = state.placement?.continuedBy(progression)
-        when {
-            continued != null -> startSong(continued)
-            // 손에 든 것을 다시 고른 것이면 고쳐 둔 변주와 멜로디를 지킨다.
-            state.theme == null && progression == state.progression -> showProgression(progression)
-            // 앞에서 고른 변주와 멜로디는 그 곡의 것이라, 새로 시작하면 두고 간다.
-            else -> replaceWith(Step(progression, selectedLink = null, chosenVariation = null, tune = null, Song(theme = null)))
-        }
-        _uiState.update { it.copy(stage = Stage.LINKING, openedSample = null) }
-    }
-
-    private fun discardSong() {
-        history = EditHistory()
-        song = Song(theme = null)
-        changeSamples {
-            it.copy(theme = null, progression = null, chosenVariation = null, tune = null, canUndo = false, canRedo = false)
-        }
-    }
+    private fun startLinking(progression: ChordProgression) =
+        start(_uiState.value.placement?.continuedBy(progression) ?: ChordSample.Varied(progression, ChordVariation()))
 
     /** 고른 화음을 고치고 바로 들려준다. [edit] 는 고친 것과 그 뒤에 고를 자리를 내고, 고칠 수 없으면 null 을 내어 [refusal] 을 알리게 한다. */
     private fun editLink(refusal: String? = null, edit: ChordProgression.(index: Int) -> Pair<ChordProgression, Int>?) {
@@ -517,6 +468,17 @@ class ChordStudioViewModel(
             if (_uiState.value.varied != _uiState.value.sounding?.sample) playSelectedLink()
         } else if (refusal != null) {
             eventChannel.trySend(ChordStudioEvent.ShowToast(refusal))
+        }
+    }
+
+    private fun selectDirection(direction: SoundDirection?) {
+        val state = _uiState.value
+        if (state.selectedLink == null) return changeSamples { it.copy(nextDirection = direction) }
+        val varied = state.varied ?: return
+        val refusal = if (direction == SoundDirection.UP) "이 화음은 더 높일 수 없습니다." else "이 화음은 더 낮출 수 없습니다."
+        editLink(refusal) { index ->
+            val hasRoom = direction == null || listOf(links[index]).heading(direction, varied, index, state.placement).isNotEmpty()
+            if (hasRoom) replacing(index, chords[index], direction) to index else null
         }
     }
 
@@ -541,20 +503,9 @@ class ChordStudioViewModel(
         showProgression(changed, selectedLink)
     }
 
-    private fun currentStep(): Step? =
-        _uiState.value.run { progression?.let { Step(it, selectedLink, chosenVariation, tune, song) } }
+    private fun currentStep(): Step? = _uiState.value.run { progression?.let { Step(it, selectedLink) } }
 
-    /** 이은 것만 되돌릴 때는 지금 변주와 멜로디를 남기고, 통째로 갈아 끼운 것을 넘나들 때만 그것도 그때 것으로 바꾼다. */
-    private fun restore(step: Step) {
-        if (step.song !== song) {
-            song = step.song
-            _uiState.update { it.copy(theme = song.theme) }
-            showVariation(step.chosenVariation)
-            showTune(step.tune)
-        }
-        // 다른 자리에서 이은 것일 수 있다.
-        showProgression(step.progression.after(_uiState.value.placement?.preceding.orEmpty()), step.selectedLink)
-    }
+    private fun restore(step: Step) = showProgression(step.progression, step.selectedLink)
 
     private fun showProgression(progression: ChordProgression, selectedLink: Int? = null) {
         val heard = when (val sample = _uiState.value.sounding?.sample) {
@@ -575,24 +526,23 @@ class ChordStudioViewModel(
     }
 
     private fun changeVariation(change: (ChordVariation) -> ChordVariation) {
-        val state = _uiState.value
-        val changed = change(state.variation)
-        if (changed != state.variation) song.variationHistory.record(VariationStep(state.chosenVariation))
+        val current = _uiState.value.variation
+        val changed = change(current)
+        if (changed != current) variationHistory.record(current)
         showVariation(changed)
         playVaried()
     }
 
-    private fun showVariation(variation: ChordVariation?) = _uiState.update {
+    private fun showVariation(variation: ChordVariation) = _uiState.update {
         it.copy(
-            chosenVariation = variation,
-            openedTechnique = null,
-            canUndoVariation = song.variationHistory.canUndo,
-            canRedoVariation = song.variationHistory.canRedo,
+            variation = variation,
+            canUndoVariation = variationHistory.canUndo,
+            canRedoVariation = variationHistory.canRedo,
         )
     }
 
-    private fun restoreVariation(step: VariationStep) {
-        showVariation(step.variation)
+    private fun restoreVariation(variation: ChordVariation) {
+        showVariation(variation)
         playVaried()
     }
 
@@ -613,16 +563,10 @@ class ChordStudioViewModel(
             return
         }
         val isStartingTuning = !_uiState.value.stage.isTuning && stage.isTuning
-        changeSamples {
-            // 뒤로 가기를 빠르게 두 번 누르면 이미 나온 자리로 또 나온다.
-            val leftStage = if (it.stage == Stage.CHOOSING) it.leftStage else it.stage
-            it.copy(stage = stage, leftStage = leftStage, selectedLink = null, selectedBar = null)
-        }
-        if (isStartingTuning) startTuning()
+        changeSamples { it.copy(stage = stage, selectedLink = null, selectedBar = null) }
+        // 화음이 그새 바뀌었으면 마디 수도, 권할 멜로디도 달라진다.
+        if (isStartingTuning) showTunes(TUNE_COUNT)
     }
-
-    /** 화음이나 붙일 자리가 그새 바뀌었으면 마디 수도, 권할 멜로디도 달라진다. */
-    private fun startTuning() = showTunes(TUNE_COUNT)
 
     private fun showTunes(count: Int) {
         val state = _uiState.value
@@ -634,12 +578,12 @@ class ChordStudioViewModel(
 
     private fun changeTune(changed: Tune?) {
         val current = _uiState.value.tune
-        if (changed != current) song.tuneHistory.record(TuneStep(current))
+        if (changed != current) tuneHistory.record(TuneStep(current))
         showTune(changed)
     }
 
     private fun showTune(tune: Tune?) = _uiState.update {
-        it.copy(tune = tune, canUndoTune = song.tuneHistory.canUndo, canRedoTune = song.tuneHistory.canRedo)
+        it.copy(tune = tune, canUndoTune = tuneHistory.canUndo, canRedoTune = tuneHistory.canRedo)
     }
 
     private fun restoreTune(step: TuneStep) {
@@ -780,7 +724,7 @@ class ChordStudioViewModel(
     private fun perform(sample: ChordSample): ChordPerformance {
         val state = _uiState.value
         val random = Random(heardSeeds.getOrPut(sample) { Random.nextInt() })
-        return performChords(sample, state.pattern, state.instrument, random, state.placement)
+        return performChords(sample, ChordPattern.BLOCK, state.instrument, random, state.placement)
     }
 
     /** 소리를 꺼 둔 레이어에 놓이는 화음도 고르는 동안에는 들려야 한다. */
@@ -805,22 +749,7 @@ class ChordStudioViewModel(
         super.onCleared()
     }
 
-    private class Song(val theme: SongTheme?) {
-        /** 통째로 갈아 끼운 것은 화음을 되돌릴 때 함께 돌아오므로, 변주나 멜로디만 되돌릴 자리에는 남기지 않는다. */
-        val variationHistory = EditHistory<VariationStep>()
-        val tuneHistory = EditHistory<TuneStep>()
-    }
-
-    private class Step(
-        val progression: ChordProgression,
-        val selectedLink: Int?,
-        val chosenVariation: ChordVariation?,
-        val tune: Tune?,
-        val song: Song,
-    )
-
-    /** 아직 고르지 않은 것도 되돌릴 자리다. */
-    private class VariationStep(val variation: ChordVariation?)
+    private class Step(val progression: ChordProgression, val selectedLink: Int?)
 
     /** 아직 얹지 않은 것도 되돌릴 자리다. */
     private class TuneStep(val tune: Tune?)

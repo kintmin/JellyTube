@@ -1,19 +1,17 @@
 package com.kintmin.presentation.ui.chord_studio
 
-import com.kintmin.domain.chord_studio.model.ChordDynamics
 import com.kintmin.domain.chord_studio.model.ChordFeeling
-import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordPhrase
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
-import com.kintmin.domain.chord_studio.model.ChordStyle
 import com.kintmin.domain.chord_studio.model.ChordTechnique
 import com.kintmin.domain.chord_studio.model.ChordTechniqueGroup
 import com.kintmin.domain.chord_studio.model.ChordTempo
 import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.chord_studio.model.SongForm
 import com.kintmin.domain.chord_studio.model.SongTheme
+import com.kintmin.domain.chord_studio.model.SoundDirection
 import com.kintmin.domain.chord_studio.model.ThemeFlow
 import com.kintmin.domain.chord_studio.model.Tune
 import com.kintmin.domain.chord_studio.model.TuneContour
@@ -23,6 +21,7 @@ import com.kintmin.domain.chord_studio.model.TuneRhythm
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyMaterial
 import com.kintmin.domain.melody_studio.port.MelodyPcm
+import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.Interval
 import com.kintmin.musictheory.PitchName
 import com.kintmin.presentation.mvi.ThrottledIntent
@@ -64,17 +63,13 @@ sealed interface ChordStudioIntent {
     data object OnToggleSongOptions : ChordStudioIntent
 
     data class OnSelectFeeling(val feeling: ChordFeeling?) : ChordStudioIntent
-    data class OnSelectStyle(val style: ChordStyle?) : ChordStudioIntent
-    data class OnSelectPattern(val pattern: ChordPattern) : ChordStudioIntent
     data class OnSelectInstrument(val instrument: MelodyInstrument) : ChordStudioIntent
     data class OnClickSample(val sample: ChordSample) : ChordStudioIntent
-    data class OnClickShowChord(val sample: ChordSample.Plain) : ChordStudioIntent
-    data object OnDismissChord : ChordStudioIntent
     data class OnChangeStage(val stage: ChordStudioUiState.Stage) : ChordStudioIntent
 
     data class OnStartLinking(val progression: ChordProgression) : ChordStudioIntent
 
-    /** 만들던 것을 버리고 처음 고르는 자리에 남는다. */
+    /** 만들던 것을 버리고 처음 고르는 자리로 돌아간다. */
     data object OnDiscardSong : ChordStudioIntent
 
     /** 이은 화음 가운데 [index] 번째를 고른다. null 이면 맨 뒤에 이을 화음을 고르러 간다. */
@@ -83,7 +78,13 @@ sealed interface ChordStudioIntent {
     /** [next] 를 고르는 자리에 놓았다 치고 들려준다. */
     data class OnClickNext(val next: LinkedChord) : ChordStudioIntent
     data class OnClickLink(val next: LinkedChord) : ChordStudioIntent, ThrottledIntent
-    data class OnSelectLinkingUnit(val unit: ChordStudioUiState.LinkingUnit) : ChordStudioIntent
+
+    /** 고른 화음이 있으면 바로 바꾸고, 없으면 잇기 전에 들려준다. */
+    data class OnSelectDirectChord(val chord: Chord) : ChordStudioIntent
+
+    /** 지금 고르는 화음을 앞 화음보다 높이거나 낮춘다. null 이면 앱에 맡긴다. */
+    data class OnSelectDirection(val direction: SoundDirection?) : ChordStudioIntent
+    data class OnSelectChoosingWay(val way: ChordStudioUiState.ChoosingWay) : ChordStudioIntent
 
     /** [phrase] 를 맨 뒤에 이었다 치고 들려준다. */
     data class OnClickPhrase(val phrase: ChordPhrase) : ChordStudioIntent
@@ -92,8 +93,10 @@ sealed interface ChordStudioIntent {
     data object OnRemoveLink : ChordStudioIntent, ThrottledIntent
     data class OnMoveLink(val steps: Int) : ChordStudioIntent
 
-    /** 고른 화음을 반 칸씩 [halves] 번 늘인다. */
+    /** 고른 화음만 반 칸씩 [halves] 번 늘인다. */
     data class OnLengthenLink(val halves: Int) : ChordStudioIntent
+
+    /** 처음 고르는 자리에서는 고를 화음을, 이은 뒤에는 이은 화음을 통째로 [start] 에서 시작하게 옮긴다. */
     data class OnSelectStart(val start: PitchName) : ChordStudioIntent
 
     /** 고른 화음의 베이스가 근음에서 [interval] 떨어진 음을 짚게 한다. */
@@ -104,13 +107,9 @@ sealed interface ChordStudioIntent {
     data object OnClickUndo : ChordStudioIntent
     data object OnClickRedo : ChordStudioIntent
 
-    data class OnStartVarying(val sample: ChordSample.Varied) : ChordStudioIntent
     data class OnSelectTechniqueGroup(val group: ChordTechniqueGroup?) : ChordStudioIntent
     data class OnSelectTempo(val tempo: ChordTempo) : ChordStudioIntent
-    data class OnSelectDynamics(val dynamics: ChordDynamics) : ChordStudioIntent
     data class OnToggleTechnique(val technique: ChordTechnique) : ChordStudioIntent
-    data class OnClickShowTechnique(val technique: ChordTechnique) : ChordStudioIntent
-    data object OnDismissTechnique : ChordStudioIntent
     data object OnClickUndoVariation : ChordStudioIntent
     data object OnClickRedoVariation : ChordStudioIntent
 

@@ -34,7 +34,7 @@ import com.kintmin.presentation.ui.chord_studio.animateScrollToShow
 import com.kintmin.presentation.ui.chord_studio.text.label
 import com.kintmin.presentation.ui.chord_studio.text.text
 
-/** 이은 화음을 늘어놓는다. 잇는 동안에는 바꿀 화음이나 맨 뒤에 이을 자리를 고르고, 그 밖에는 누르면 그 화음을 자세히 보인다. */
+/** 이은 화음을 늘어놓는다. 누르면 그 화음을 바꾸러 가고, 잇는 동안에는 맨 뒤에 이을 자리도 고른다. */
 @Composable
 internal fun LinkedChordsView(
     varied: ChordSample.Varied,
@@ -77,15 +77,7 @@ internal fun LinkedChordsView(
                     name = link.text.name,
                     isSelected = if (isLinking) index == data.selectedLink else null,
                     isSounding = index == soundingLink,
-                    onClick = {
-                        sendIntent(
-                            if (isLinking) {
-                                ChordStudioIntent.OnSelectLink(index)
-                            } else {
-                                ChordStudioIntent.OnClickShowChord(progression.sampleAt(index))
-                            },
-                        )
-                    },
+                    onClick = { sendIntent(ChordStudioIntent.OnSelectLink(index)) },
                 )
             }
             if (isLinking) {

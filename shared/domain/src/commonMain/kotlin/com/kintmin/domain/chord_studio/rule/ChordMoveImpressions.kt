@@ -31,8 +31,10 @@ val ChordMove.impression: ChordImpression?
         ChordMove.AUTHENTIC_CADENCE -> ChordImpression(listOf(COZY), CONVENTION)
         ChordMove.MINOR_AUTHENTIC_CADENCE -> ChordImpression(listOf(SAD), CONVENTION)
         ChordMove.TRITONE_SUBSTITUTION -> ChordImpression(listOf(COOL), CONVENTION)
+        ChordMove.BACKDOOR_CADENCE -> ChordImpression(listOf(COZY), CONVENTION)
         ChordMove.LEADING_TONE_TO_MAJOR -> ChordImpression(listOf(BRIGHT), CONVENTION)
         ChordMove.LEADING_TONE_TO_MINOR -> ChordImpression(listOf(SAD), CONVENTION)
+        ChordMove.PASSING_DIMINISHED_RESOLUTION -> ChordImpression(listOf(COZY), CONVENTION)
         ChordMove.AUGMENTED_RESOLUTION -> ChordImpression(listOf(BRIGHT), CONVENTION)
         ChordMove.AUGMENTED_SIXTH_RESOLUTION -> ChordImpression(listOf(BRIGHT), LITERATURE)
         ChordMove.TRISTAN_PROGRESSION -> ChordImpression(listOf(NOSTALGIC), LITERATURE)
@@ -48,16 +50,22 @@ val ChordMove.impression: ChordImpression?
         ChordMove.SUPERTONIC_NINTH -> ChordImpression(listOf(COZY), CONVENTION)
         ChordMove.RELATIVE_MINOR -> ChordImpression(listOf(NOSTALGIC), CONVENTION)
         ChordMove.MEDIANT -> ChordImpression(listOf(SAD), ANALYSIS)
+        ChordMove.SUBDOMINANT_TO_MEDIANT -> ChordImpression(listOf(COZY), CONVENTION)
         ChordMove.BORROWED_SUBDOMINANT -> ChordImpression(listOf(NOSTALGIC), CONVENTION)
         ChordMove.PARALLEL_MINOR -> ChordImpression(listOf(SAD), CONVENTION)
         ChordMove.LYDIAN_SUPERTONIC -> ChordImpression(listOf(BRIGHT), CONVENTION)
         ChordMove.MIXOLYDIAN_DOMINANT -> ChordImpression(listOf(COOL), PROPOSAL)
         ChordMove.FLAT_SEVENTH -> ChordImpression(listOf(GRAND), CONVENTION)
+        ChordMove.FLAT_MEDIANT -> ChordImpression(listOf(GRAND), PROPOSAL)
+        ChordMove.MAJOR_SUBMEDIANT -> ChordImpression(listOf(BRIGHT), PROPOSAL)
         ChordMove.BLUES_SUBDOMINANT -> ChordImpression(listOf(TENSE), CONVENTION)
         ChordMove.CHROMATIC_SUBMEDIANT -> ChordImpression(listOf(DREAMY), ANALYSIS)
         ChordMove.CHROMATIC_MEDIANT -> ChordImpression(listOf(DREAMY), ANALYSIS)
         ChordMove.HEXATONIC_POLE_OF_MAJOR -> ChordImpression(listOf(SCARY), ANALYSIS)
         ChordMove.TRITONE_SHIFT -> ChordImpression(listOf(STRANGE), ANALYSIS)
+        ChordMove.LEADING_HALF_DIMINISHED -> null
+        ChordMove.TRITONE_HALF_DIMINISHED -> null
+        ChordMove.TURNAROUND_DIMINISHED -> ChordImpression(listOf(TENSE), CONVENTION)
         ChordMove.RELATIVE_MAJOR -> ChordImpression(listOf(BRIGHT), CONVENTION)
         ChordMove.PICARDY_THIRD -> ChordImpression(listOf(BRIGHT), CONVENTION)
         ChordMove.SUBMEDIANT_OF_MINOR -> ChordImpression(listOf(COZY), CONVENTION)
@@ -71,17 +79,44 @@ val ChordMove.impression: ChordImpression?
         ChordMove.NEAPOLITAN -> ChordImpression(listOf(SAD), LITERATURE)
         ChordMove.TARNHELM -> ChordImpression(listOf(SCARY), ANALYSIS)
         ChordMove.HEXATONIC_POLE_OF_MINOR -> ChordImpression(listOf(STRANGE), ANALYSIS)
+        ChordMove.MEDIANT_TO_SUPERTONIC -> ChordImpression(listOf(COZY), CONVENTION)
+        ChordMove.SUPERTONIC_TO_MINOR_SUBDOMINANT -> ChordImpression(listOf(NOSTALGIC), CONVENTION)
+        ChordMove.MINOR_PLAGAL_CADENCE -> ChordImpression(listOf(NOSTALGIC), ANALYSIS)
+        ChordMove.MINOR_SUBDOMINANT_TO_DOMINANT -> ChordImpression(listOf(TENSE), CONVENTION)
+        ChordMove.HALF_DIMINISHED_BELOW -> null
+        ChordMove.PASSING_DIMINISHED_DOWN -> ChordImpression(listOf(TENSE), CONVENTION)
         ChordMove.DECEPTIVE_CADENCE -> ChordImpression(listOf(NOSTALGIC), CONVENTION)
         ChordMove.MINOR_DECEPTIVE_CADENCE -> ChordImpression(listOf(STRANGE), CONVENTION)
         ChordMove.DOMINANT_CYCLE -> ChordImpression(listOf(TENSE), CONVENTION)
         ChordMove.BLUES_FIVE_TO_FOUR -> ChordImpression(listOf(TENSE), CONVENTION)
         ChordMove.TWO_FIVE -> ChordImpression(listOf(TENSE), CONVENTION)
         ChordMove.MINOR_TWO_FIVE -> ChordImpression(listOf(TENSE), CONVENTION)
+        ChordMove.HALF_DIMINISHED_DESCENT -> null
+        ChordMove.DOMINANT_TO_MEDIANT -> ChordImpression(listOf(NOSTALGIC), LITERATURE)
+        ChordMove.DOMINANT_TO_SUBDOMINANT -> ChordImpression(listOf(COOL), PROPOSAL)
+        ChordMove.DOMINANT_TO_SUPERTONIC -> null
+        ChordMove.BACK_TO_SUPERTONIC -> null
+        ChordMove.BIRD_CHANGES -> null
+        ChordMove.PASSING_DIMINISHED_UP -> ChordImpression(listOf(TENSE), CONVENTION)
         ChordMove.HOME_DOMINANT -> ChordImpression(listOf(TENSE), CONVENTION)
         ChordMove.AUGMENTED_TO_MINOR -> ChordImpression(listOf(SAD), CONVENTION)
+        ChordMove.SUBDOMINANT_TO_DOMINANT -> ChordImpression(listOf(TENSE), CONVENTION)
+        ChordMove.DOMINANT_OF_SUBDOMINANT -> ChordImpression(listOf(TENSE), CONVENTION)
+        ChordMove.DOMINANT_OF_SUPERTONIC -> ChordImpression(listOf(TENSE), CONVENTION)
+        ChordMove.DOMINANT_OF_SUBMEDIANT -> ChordImpression(listOf(NOSTALGIC), CONVENTION)
+        ChordMove.FLAT_SUBMEDIANT_TO_DOMINANT -> ChordImpression(listOf(TENSE), CONVENTION)
+        ChordMove.COLTRANE_CHANGES -> ChordImpression(listOf(STRANGE), LITERATURE)
+        ChordMove.MINOR_BLUES_SUBMEDIANT -> ChordImpression(listOf(TENSE), CONVENTION)
+        ChordMove.TRITONE_TWO_FIVE -> ChordImpression(listOf(COOL), CONVENTION)
+        ChordMove.LINE_CLICHE -> ChordImpression(listOf(NOSTALGIC), PROPOSAL)
+        ChordMove.TONIC_SUSPENSION -> null
+        ChordMove.SUSPENDED_DOMINANT -> null
+        ChordMove.SUBDOMINANT_TO_SUSPENDED_DOMINANT -> null
+        ChordMove.SUSPENDED_TWO_FIVE -> null
         ChordMove.NEAREST_MAJOR -> null
         ChordMove.NEAREST_MINOR -> null
         ChordMove.PLANING_UP -> ChordImpression(listOf(DREAMY), CONVENTION)
         ChordMove.PLANING_DOWN -> ChordImpression(listOf(TENSE), CONVENTION)
+        ChordMove.PLANING_UP_SEMITONE -> ChordImpression(listOf(GRAND), CONVENTION)
         ChordMove.TWELVE_TONE -> null
     }

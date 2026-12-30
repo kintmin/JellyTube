@@ -1,19 +1,18 @@
 package com.kintmin.presentation.ui.chord_studio
 
-import com.kintmin.domain.chord_studio.model.ChordEra
 import com.kintmin.domain.chord_studio.model.ChordFeeling
-import com.kintmin.domain.chord_studio.model.ChordGenre
 import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.PhraseGoal
+import com.kintmin.domain.chord_studio.model.SongForm
 import com.kintmin.domain.chord_studio.model.SongPartKind
 import com.kintmin.domain.chord_studio.model.SongTheme
+import com.kintmin.domain.chord_studio.model.SoundDirection
 import com.kintmin.domain.chord_studio.model.ThemeFlow
 import com.kintmin.domain.chord_studio.rule.chordPlacementAt
-import com.kintmin.domain.chord_studio.rule.example
 import com.kintmin.domain.chord_studio.rule.harmonize
 import com.kintmin.domain.chord_studio.rule.impression
 import com.kintmin.domain.chord_studio.rule.performChords
@@ -29,7 +28,7 @@ import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.PitchLetter
 import com.kintmin.musictheory.PitchName
-import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.LinkingUnit
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.ChoosingWay
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.StartingPoint
 import org.junit.Assert.assertEquals
@@ -111,20 +110,18 @@ class ChordStudioUiStateTest {
     }
 
     @Test
-    fun `앞에 붙여 둔 곡을 이을 때는 손에 든 테마가 아니라 그 곡의 느낌을 잇는다`() {
-        val held = SongTheme.FIRST_SNOW
-        val nexts = afterPasted.copy(theme = held, progression = held.flows.first().progression).nextChords.matching
+    fun `앞에 붙여 둔 곡을 이을 때는 그 곡의 느낌을 잇는다`() {
+        val nexts = afterPasted.nextChords.matching
 
         assertTrue(nexts.isNotEmpty())
         assertTrue(nexts.all { pastedFlow.theme.feeling in it.impression.feelings })
     }
 
     @Test
-    fun `앞에 붙여 둔 곡 뒤에서는 손에 든 곡이 아니라 그 곡의 처음과 그 테마의 흐름을 넷씩 권한다`() {
+    fun `앞에 붙여 둔 곡 뒤에서는 그 곡의 처음과 그 테마의 흐름을 넷씩 권한다`() {
         // 느낌이 같은 테마가 또 있어, 느낌만 보고 고르면 그 흐름이 섞인다.
         val pasted = ThemeFlow.SINGING_TOGETHER
-        val held = SongTheme.LAST_BATTLE
-        val phrases = afterPasting(pasted).copy(theme = held, progression = held.flows.first().progression).phrases
+        val phrases = afterPasting(pasted).phrases
 
         assertEquals(pasted.progression.chords.take(4), phrases.single { it.goal == PhraseGoal.OPENING }.links.map { it.chord })
         assertEquals(setOf(pasted.theme), phrases.mapNotNull { it.flow?.theme }.toSet())
@@ -134,22 +131,40 @@ class ChordStudioUiStateTest {
     fun `테마에서 시작한 곡은 넷씩, 화음에서 시작한 곡은 하나씩 잇는 것부터 권하고, 고른 것이 그보다 먼저다`() {
         val themed = linkingDream.copy(theme = SongTheme.LAST_BATTLE)
 
-        listOf(themed, afterPasted).forEach { assertEquals(LinkingUnit.PHRASE, it.linkingUnit) }
-        assertEquals(LinkingUnit.CHORD, linkingDream.linkingUnit)
+        listOf(themed, afterPasted).forEach { assertEquals(ChoosingWay.PHRASE, it.choosingWay) }
+        assertEquals(ChoosingWay.CHORD, linkingDream.choosingWay)
         listOf(themed, afterPasted, linkingDream).forEach { state ->
-            LinkingUnit.entries.forEach { assertEquals(it, state.copy(chosenUnit = it).linkingUnit) }
+            ChoosingWay.entries.forEach { assertEquals(it, state.copy(chosenWay = it).choosingWay) }
         }
     }
 
     @Test
     fun `아직 들은 것이 없으면 지금 보이는 목록의 첫째로 바꾼 소리를 들려준다`() {
         val phrases = afterPasted.copy(startingPoint = StartingPoint.CHORD)
-        val chords = phrases.copy(chosenUnit = LinkingUnit.CHORD)
-        val afterDrawn = phrases.copy(placement = phrases.placement?.copy(precedingSong = null), chosenUnit = LinkingUnit.PHRASE)
+        val chords = phrases.copy(chosenWay = ChoosingWay.CHORD)
+        val afterDrawn = phrases.copy(placement = phrases.placement?.copy(precedingSong = null), chosenWay = ChoosingWay.PHRASE)
 
         assertEquals(phrases.previewOf(phrases.phrases.first()), phrases.firstSample)
         assertEquals(ChordSample.Linked(checkNotNull(afterDrawn.soFar) + afterDrawn.phrases.first()), afterDrawn.firstSample)
         assertEquals(chords.previewOf(chords.nextChords.matching.first()), chords.firstSample)
+        assertEquals(ChordSample.Single(fromChord.directChord), fromChord.copy(chosenWay = ChoosingWay.DIRECT).firstSample)
+    }
+
+    @Test
+    fun `직접 고르기는 처음에도 이을 때도 바꿀 때도 고를 수 있고, 넷씩은 맨 뒤에 이을 때만 고를 수 있다`() {
+        val replacing = linkingDream.copy(selectedLink = 0)
+
+        listOf(fromChord, replacing).forEach { assertEquals(listOf(ChoosingWay.CHORD, ChoosingWay.DIRECT), it.choosingWays) }
+        assertEquals(ChoosingWay.entries, linkingDream.choosingWays)
+        listOf(fromChord, linkingDream, replacing).forEach {
+            assertEquals(ChoosingWay.DIRECT, it.copy(chosenWay = ChoosingWay.DIRECT).choosingWay)
+        }
+    }
+
+    @Test
+    fun `높낮이를 고르면 직접 고른 화음도 그쪽에 놓고, 처음 고르는 화음에는 이을 데가 없다`() {
+        assertEquals(SoundDirection.UP, linkingDream.copy(nextDirection = SoundDirection.UP).directNext?.direction)
+        assertNull(fromChord.directNext)
     }
 
     @Test
@@ -157,7 +172,7 @@ class ChordStudioUiStateTest {
         val underMelody = afterPasting(pastedFlow) { start -> List(4) { MelodyNote(start + it * BEAT, BEAT, midi = 72 + it) } }
 
         listOf(underMelody, linkingDream.copy(theme = SongTheme.LAST_BATTLE, selectedLink = 0)).forEach {
-            assertEquals(LinkingUnit.CHORD, it.copy(chosenUnit = LinkingUnit.PHRASE).linkingUnit)
+            assertEquals(ChoosingWay.CHORD, it.copy(chosenWay = ChoosingWay.PHRASE).choosingWay)
         }
     }
 
@@ -167,29 +182,54 @@ class ChordStudioUiStateTest {
         val state = afterPasting(waltz) { start -> List(6) { MelodyNote(start + it * BEAT, BEAT, midi = 72 + it) } }
         val chosen = state.previewOf(state.nextChords.matching.first()) as ChordSample.Varied
 
-        val linked = state.copy(stage = Stage.LINKING, progression = chosen.progression, chosenVariation = chosen.variation)
+        val linked = state.copy(stage = Stage.LINKING, progression = chosen.progression, variation = chosen.variation)
         assertNotNull(state.melody)
         assertEquals(linked.copy(selectedLink = 0).melody, state.melody)
     }
 
     @Test
-    fun `느낌이나 시대, 장르마다 보이는 수는 그것을 골랐을 때 고를 화음 수와 같다`() {
+    fun `느낌마다 보이는 수는 그것을 골랐을 때 고를 화음 수와 같다`() {
         fun countOf(state: ChordStudioUiState) = if (state.soFar == null) state.chords.size else state.nextChords.matching.size
         val replacing = linkingDream.copy(progression = SongTheme.NIGHT_DRIVE.flows.first().progression, selectedLink = 2)
-        listOf(ChordStudioUiState(), linkingDream, afterDream, replacing).forEach { state ->
+        val raising = linkingDream.copy(nextDirection = SoundDirection.UP)
+        listOf(ChordStudioUiState(), linkingDream, raising, afterDream, replacing).forEach { state ->
             ChordFeeling.entries.forEach { feeling ->
-                assertEquals("$feeling", countOf(state.copy(feeling = feeling)), state.chordCount(feeling = feeling))
-            }
-            (ChordEra.entries + ChordGenre.entries).forEach { style ->
-                assertEquals("$style", countOf(state.copy(style = style)), state.chordCount(style = style))
+                assertEquals("$feeling", countOf(state.copy(feeling = feeling)), state.chordCount(feeling))
             }
         }
     }
 
     @Test
-    fun `화음은 모두 도에서 시작하고, 만들던 곡에서는 그 곡에 어울리는 음에서 시작한다`() {
-        assertEquals(setOf(0), ChordStudioUiState().chords.map { it.root.pitchClass }.toSet())
-        assertEquals(6, inFSharp.chords.first { it.kind == ChordKind.MAJOR }.root.pitchClass)
+    fun `다음 화음의 높낮이는 이은 화음을 고르는 동안 따르지 않고, 거기서는 그 화음에 고른 것을 보인다`() {
+        val flow = SongTheme.NIGHT_DRIVE.flows.first().progression
+        val raised = flow.copy(links = flow.links.mapIndexed { index, link -> if (index == 1) link.copy(direction = SoundDirection.UP) else link })
+        val state = linkingDream.copy(progression = raised, nextDirection = SoundDirection.DOWN)
+
+        assertEquals(SoundDirection.DOWN, state.direction)
+        assertEquals(listOf(null, SoundDirection.UP, null), (0..2).map { state.copy(selectedLink = it).direction })
+        assertTrue(state.nextChords.matching.isNotEmpty() && state.nextChords.matching.all { it.direction == SoundDirection.DOWN })
+        assertTrue(state.copy(selectedLink = 1).run { nextChords.matching + approaches.values }.all { it.direction == SoundDirection.UP })
+    }
+
+    private val fromChord = ChordStudioUiState(startingPoint = StartingPoint.CHORD)
+
+    @Test
+    fun `화음은 모두 고른 시작음에서 시작하고, 함께 울릴 멜로디가 있으면 거기 어울리는 음에서 시작한다`() {
+        assertEquals(setOf(0), fromChord.chords.map { it.root.pitchClass }.toSet())
+        PitchName.COMMON.forEach { start ->
+            assertEquals("$start", setOf(start.pitchClass), fromChord.copy(start = start).chords.map { it.root.pitchClass }.toSet())
+        }
+        val underMelody = inFSharp.copy(startingPoint = StartingPoint.CHORD, start = PitchName(PitchLetter.D))
+        assertEquals(6, underMelody.chords.first { it.kind == ChordKind.MAJOR }.root.pitchClass)
+    }
+
+    @Test
+    fun `시작음은 화음부터 새로 시작할 때만 고르고, 앞 화음이나 함께 울릴 멜로디가 있으면 고르지 않는다`() {
+        assertTrue(fromChord.canChooseStart)
+        assertFalse(fromChord.copy(startingPoint = StartingPoint.THEME).canChooseStart)
+        listOf(inFSharp, afterPasted, afterDream, linkingDream).forEach {
+            assertFalse(it.copy(startingPoint = StartingPoint.CHORD).canChooseStart)
+        }
     }
 
     @Test
@@ -205,15 +245,6 @@ class ChordStudioUiStateTest {
 
         val roots = listOf(0, 1).map { state.copy(selectedLink = it).chordOf(ChordKind.MAJOR).root.pitchClass }
         assertEquals(listOf(6, 0), roots)
-    }
-
-    @Test
-    fun `건반은 만들던 곡에 붙였을 때 울릴 자리를 보인다`() {
-        val sample = ChordSample.Single(inFSharp.chords.first())
-        val heard = performChords(sample, ChordPattern.BLOCK, MelodyInstrument.LEAD, placement = inFSharp.placement).score
-
-        val keys = heard.layers.flatMap { (it as MelodyNoteLayer).notes }.map { it.midi }.toSet()
-        assertEquals(keys, inFSharp.chordToShow(sample).map { it.midi }.toSet())
     }
 
     @Test
@@ -239,7 +270,8 @@ class ChordStudioUiStateTest {
             placement = score.reopening(score.chordSections.single()),
             stage = Stage.LINKING,
             progression = song.progression,
-            chosenVariation = song.variation,
+            started = song,
+            variation = song.variation,
         )
     }
 
@@ -250,11 +282,30 @@ class ChordStudioUiStateTest {
     }
 
     @Test
-    fun `어느 단계에서 뒤로 가도 지나온 단계를 거치지 않고 고르던 자리로 가고, 다시 연 화음은 바로 곡으로 돌아간다`() {
-        val making = reopened.copy(placement = null)
-        (Stage.entries - Stage.CHOOSING).forEach { stage ->
-            assertEquals("$stage", Stage.CHOOSING, making.copy(stage = stage).previousStage)
-            assertNull("$stage", reopened.copy(stage = stage).previousStage)
+    fun `한 곡으로 펼칠 모양이나 벗어날 흐름만 바꿔도 나가면 잃을 것이 있다`() {
+        val song = ChordStudioUiState().songOf(SongTheme.RAINY_WINDOW)
+        val state = ChordStudioUiState(
+            stage = Stage.ARRANGING,
+            theme = song.theme,
+            progression = song.progression,
+            variation = song.variation,
+            tune = song.tune,
+        ).run { copy(started = varied) }
+
+        assertFalse(state.isDirty)
+        assertTrue(state.copy(songForm = SongForm.RONDO).isDirty)
+        assertTrue(state.copy(chosenContrast = state.contrasts.last().flow).isDirty)
+    }
+
+    @Test
+    fun `뒤로 가면 앞 단계로 가고, 화음을 잇는 데서는 나간다`() {
+        val song = ChordStudioUiState().songOf(SongTheme.RAINY_WINDOW)
+        val making = ChordStudioUiState(stage = Stage.ARRANGING, progression = song.progression, tune = song.tune)
+
+        listOf(making, reopened.copy(stage = Stage.ARRANGING, tune = song.tune)).forEach { last ->
+            val stages = generateSequence(last) { state -> state.previousStage?.let { state.copy(stage = it) } }.map { it.stage }.toList()
+
+            assertEquals(listOf(Stage.ARRANGING, Stage.EDITING_TUNE, Stage.VARYING, Stage.LINKING), stages)
         }
         assertNull(making.copy(stage = Stage.CHOOSING).previousStage)
     }
@@ -276,22 +327,13 @@ class ChordStudioUiStateTest {
         val state = ChordStudioUiState(stage = Stage.CHOOSING_TUNE, progression = song.progression, tune = song.tune)
 
         assertEquals(Stage.EDITING_TUNE, state.previousStage)
-        assertEquals(Stage.CHOOSING, state.copy(tune = null).previousStage)
-    }
-
-    @Test
-    fun `만들던 것이 있으면 저장하지 않고 나갈 때 사라질 것이 있고, 만들던 곡에 붙이려던 것은 나가도 남는다`() {
-        val making = ChordStudioUiState(stage = Stage.CHOOSING, progression = ChordProgression(ChordKind.MAJOR))
-
-        assertTrue(making.isDirty)
-        assertFalse(ChordStudioUiState().isDirty)
-        assertFalse(making.copy(placement = afterPasted.placement).isDirty)
+        assertEquals(Stage.VARYING, state.copy(tune = null).previousStage)
     }
 
     @Test
     fun `펼치면 고른 흐름으로 벗어나고, 고르지 않았거나 이 곡에 권하지 않는 흐름이면 첫째로 벗어난다`() {
         val (progression, variation, tune, theme) = ChordStudioUiState().songOf(SongTheme.RAINY_WINDOW)
-        val state = ChordStudioUiState(theme = theme, progression = progression, chosenVariation = variation, tune = tune)
+        val state = ChordStudioUiState(theme = theme, progression = progression, variation = variation, tune = tune)
         val expected = state.contrasts.associateBy { it.flow as ThemeFlow? } +
             listOf(null, SongTheme.LAST_BATTLE.flows.first()).associateWith { state.contrasts.first() }
 
@@ -302,13 +344,6 @@ class ChordStudioUiStateTest {
             val away = checkNotNull(choosing.arranged).parts.first { it.kind == SongPartKind.CONTRAST }
             assertEquals(contrast.progression, away.song.progression)
         }
-    }
-
-    @Test
-    fun `시대나 장르의 예도 만들던 곡의 앞 화음에 잇는다`() {
-        val example = afterDream.inSong(ChordGenre.POP.example.progression)
-
-        assertEquals(afterDream.placement?.preceding, example.preceding)
     }
 
     private companion object {

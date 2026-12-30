@@ -10,7 +10,8 @@ internal const val MIDDLE_C = 60
 
 /**
  * 이은 화음의 [link] 번째가 [slot] 번째 칸에 놓인 것. 칸은 치는 방식이 화음 하나에 쓰는 만큼이고, 한 칸을 둘이 나눠 쓰면 뒤의 것이
- * [isLater] 다. [isApproach] 는 이 화음으로 넘어가느라 바로 앞에 끼운 것이다. [isReturn] 은 곡의 처음으로 돌아가는 화음인가다.
+ * [isLater] 다. [isApproach] 는 이 화음으로 넘어가느라 바로 앞에 끼운 것이다. [isReturn] 은 곡의 처음으로 돌아가는 화음인가고,
+ * [endsHalfway] 는 칸의 가운데에서 그치는 끝 화음인가다.
  */
 internal data class ChordSource(
     val link: Int,
@@ -18,6 +19,7 @@ internal data class ChordSource(
     val isLater: Boolean = false,
     val isApproach: Boolean = false,
     val isReturn: Boolean = false,
+    val endsHalfway: Boolean = false,
 )
 
 /**

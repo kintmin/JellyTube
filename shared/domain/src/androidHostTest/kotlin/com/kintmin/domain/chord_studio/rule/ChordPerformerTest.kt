@@ -35,12 +35,14 @@ class ChordPerformerTest {
     private val linked: List<ChordSample.Plain> =
         (POSSIBLE_PROGRESSIONS + sixChords.map { it.slashed }).map { ChordSample.Linked(it) }
     private val uneven: List<ChordSample.Plain> = (sixChords + sixChords.map { it.slashed }).map { ChordSample.Linked(it.uneven) }
+    private val cutShort: List<ChordSample.Plain> =
+        sixChords.flatMap { listOf(it.cutShort, it.uneven.cutShort) }.map { ChordSample.Linked(it) }
 
     /** 화음마다의 칸 없이 모든 음을 한 줄로 세워 치는 방식. */
     private val serialPatterns = listOf(ChordPattern.TWELVE_TONE_ROW, ChordPattern.TOTAL_SERIALISM)
 
     /** 화음 바꾸기와 보이싱, 치는 방식을 모두 짝지으면 너무 많아, 하나만 고른 것과 몇 가지 화음에서 둘씩 짝지은 것을 본다. */
-    private val variedSamples: List<ChordSample> = (POSSIBLE_PROGRESSIONS + sixChords.flatMap { listOf(it.uneven, it.slashed) }).flatMap {
+    private val variedSamples: List<ChordSample> = (POSSIBLE_PROGRESSIONS + sixChords.flatMap { listOf(it.uneven, it.cutShort, it.slashed) }).flatMap {
         progression ->
         (changes + ChordVoicing.entries + ChordBassLine.entries).map { ChordSample.Varied(progression, ChordVariation() + it) }
     } + (POSSIBLE_PROGRESSIONS.filterIndexed { index, _ -> index % 13 == 1 } + sixChords.take(2).map { it.uneven }).flatMap { progression ->
@@ -85,10 +87,10 @@ class ChordPerformerTest {
         }
     }
 
-    /** 화음 하나와 잇는 방법의 예는 화음의 음을 그대로 울리는 방식으로만 들어 본다. */
+    /** 화음 하나와 잇는 방법의 예는 한꺼번에 누르는 것으로만 들어 본다. */
     private fun forEachPossiblePerformance(check: (name: String, performance: ChordPerformance) -> Unit) {
-        forEachPerformance(shapes, ChordPattern.FAITHFUL) { name, _, performance -> check(name, performance) }
-        forEachPerformance(linked + uneven, ChordPattern.entries) { name, _, performance -> check(name, performance) }
+        forEachPerformance(shapes, listOf(ChordPattern.BLOCK)) { name, _, performance -> check(name, performance) }
+        forEachPerformance(linked + uneven + cutShort, ChordPattern.entries) { name, _, performance -> check(name, performance) }
         forEachPerformance(variedSamples + arranged, listOf(ChordPattern.BLOCK)) { name, _, performance -> check(name, performance) }
     }
 
@@ -138,8 +140,8 @@ class ChordPerformerTest {
     }
 
     @Test
-    fun `화음 하나를 들어 볼 때 쓰는 방식은 화음의 음을 빠뜨리지도 더하지도 않는다`() =
-        forEachPerformance(shapes + linked, ChordPattern.FAITHFUL) { name, sample, performance ->
+    fun `화음을 고르고 이을 때는 화음의 음을 빠뜨리지도 더하지도 않고 들려준다`() =
+        forEachPerformance(shapes + linked, listOf(ChordPattern.BLOCK)) { name, sample, performance ->
             val heard = performance.notes.groupBy({ performance.chordIndexAt(performance.score.msOf(it.startTick)) }, { it.midi % 12 })
 
             sample.pitchClasses.forEachIndexed { index, chord -> assertEquals(name, chord, heard[index]?.toSet()) }
@@ -147,13 +149,49 @@ class ChordPerformerTest {
 
     @Test
     fun `한 칸을 나눠 쓰는 두 화음은 저마다 제 차례에 제 음만 울린다`() =
-        forEachPerformance(uneven, ChordPattern.FAITHFUL) { name, sample, performance ->
+        forEachPerformance(uneven + cutShort, FAITHFUL_PATTERNS) { name, sample, performance ->
             val heard = performance.notes.groupBy({ performance.chordIndexAt(performance.score.msOf(it.startTick)) }, { it.midi % 12 })
 
             sample.pitchClasses.forEachIndexed { index, chord ->
                 assertTrue("$name $index ${heard[index]}", heard[index].orEmpty().isNotEmpty() && chord.containsAll(heard.getValue(index)))
             }
         }
+
+    @Test
+    fun `그대로 치는 화음은 아무리 길어도 한 번만 눌러 다음 화음까지 끌고 간다`() =
+        forEachPerformance(uneven + cutShort, listOf(ChordPattern.BLOCK)) { name, sample, performance ->
+            val section = performance.score.chordSections.single()
+            val starts = section.cues.map { it.startTick }
+
+            assertEquals(name, sample.pitchClasses.indices.toList(), section.cues.map { it.chordIndex })
+            performance.notes.forEach { note ->
+                val end = starts.firstOrNull { it > note.startTick } ?: section.lengthTick
+                assertTrue("$name $note", note.startTick in starts && note.endTick == end - RELEASE)
+            }
+        }
+
+    @Test
+    fun `끝 화음을 줄이면 거꾸로 치거나 되풀이해도 그 화음만 울릴 때마다 짧아지고, 그 뒤가 당겨진다`() = sixChords.forEach { progression ->
+        placements.forEach { placement ->
+            (ChordPattern.entries - serialPatterns).forEach { pattern ->
+                val (whole, cut) = listOf(progression, progression.cutShort).map {
+                    performChords(ChordSample.Linked(it), pattern, MelodyInstrument.LEAD, placement = placement)
+                }
+                val name = "$pattern $progression"
+                val end = cut.score.chordSections.single().lengthTick
+
+                assertEquals(name, whole.cues.map { it.chordIndex }, cut.cues.map { it.chordIndex })
+                whole.lengths.zip(cut.lengths).zip(whole.cues) { (before, after), cue ->
+                    if (cue.chordIndex == progression.links.lastIndex) assertTrue(name, after in 1 until before) else assertEquals(name, before, after)
+                }
+                assertTrue(name, cut.notes.all { it.endTick <= end } && cut.notes.any { it.startTick >= cut.cues.last().startTick })
+            }
+        }
+    }
+
+    /** 화음마다 울리기 시작해 다음 화음으로 넘어갈 때까지. */
+    private val ChordPerformance.lengths: List<Int>
+        get() = (cues.map { it.startTick } + score.chordSections.single().lengthTick).zipWithNext { start, end -> end - start }
 
     @Test
     fun `일곱으로 세는 곡에서는 한 칸을 나눠 쓰는 두 화음도 마디 선에서 바뀐다`() {
@@ -165,7 +203,7 @@ class ChordPerformerTest {
 
     @Test
     fun `음을 줄 세우는 방식이 아니면 이은 화음을 빠짐없이 짚고, 다음 화음으로 넘어가면 앞 화음의 음은 그쳐 있다`() =
-        forEachPerformance(linked + uneven, ChordPattern.entries - serialPatterns) { name, sample, performance ->
+        forEachPerformance(linked + uneven + cutShort, ChordPattern.entries - serialPatterns) { name, sample, performance ->
             assertEquals(name, sample.pitchClasses.indices.toSet(), performance.cues.map { it.chordIndex }.toSet())
             val pattern = performance.score.chordSections.single().song.variation.pattern
             performance.notes.forEach { note ->

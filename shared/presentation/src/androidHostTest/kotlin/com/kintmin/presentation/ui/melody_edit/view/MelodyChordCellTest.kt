@@ -1,20 +1,22 @@
 package com.kintmin.presentation.ui.melody_edit.view
 
 import com.kintmin.domain.chord_studio.model.ChordCue
-import com.kintmin.domain.chord_studio.model.ChordGenre
 import com.kintmin.domain.chord_studio.model.ChordPart
 import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordRole
+import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordSection
-import com.kintmin.domain.chord_studio.rule.example
+import com.kintmin.domain.chord_studio.model.SongTheme
 import com.kintmin.domain.chord_studio.rule.performChords
+import com.kintmin.domain.chord_studio.rule.progression
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class MelodyChordCellTest {
 
-    private val score = performChords(ChordGenre.JAZZ.example, ChordPattern.BLOCK, MelodyInstrument.LEAD).score
+    private val chords = ChordSample.Linked(SongTheme.RAINY_WINDOW.flows.first().progression)
+    private val score = performChords(chords, ChordPattern.BLOCK, MelodyInstrument.LEAD).score
     private val half = score.ticksPerBar / 2
 
     /** [cues] 는 반 마디씩 늘어선 화음의 순번이다. */

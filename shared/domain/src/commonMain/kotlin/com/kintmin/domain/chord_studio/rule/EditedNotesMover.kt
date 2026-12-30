@@ -38,8 +38,8 @@ internal fun PlayedChords.spansOf(role: ChordRole): List<ChordSpan> = when (role
 }
 
 private fun PlayedChords.spansFrom(lead: Int): List<ChordSpan> {
-    val starts = phrase.chords.map { (it.startTick - lead).coerceAtLeast(0) } + phrase.endTick
-    return phrase.chords.mapIndexed { index, cue ->
+    val starts = phrase.strikes.map { (it.startTick - lead).coerceAtLeast(0) } + phrase.endTick
+    return phrase.strikes.mapIndexed { index, cue ->
         ChordSpan(starts[index] until starts[index + 1], cue.chord, bass = cue.chord.root.inOctaveFrom(LOWEST_KEY))
     }
 }

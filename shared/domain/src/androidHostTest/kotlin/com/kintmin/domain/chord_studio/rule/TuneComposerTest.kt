@@ -105,19 +105,19 @@ class TuneComposerTest {
         val random = Random(seed = 1)
         val techniques = ChordPattern.entries + Scale.entries.map(::ScaleChange) + ChordSubstitution.entries
         val placements = listOf(null) + EMPTY_SONGS.map { it.atStart() }
-        val combinations = (someOfThem + someOfThem.map { it.take(it.chords.size - 1) }).flatMap { progression ->
+        val combinations = (someOfThem + someOfThem.map { it.take(it.chords.size - 1).cutShort }).flatMap { progression ->
             techniques.flatMap { technique -> placements.map { Triple(progression, technique, it) } }
         }
 
         combinations.forEach { (progression, technique, placement) ->
             val sample = sampleOf(progression, technique).copy(tune = shapes.random(random))
             val name = "${placement?.score?.beatsPerBar}박 $technique $progression"
-            val layers = performChords(sample, ChordPattern.BLOCK, MelodyInstrument.LEAD, placement = placement).score.layers
-            val (tune, chords) = layers.filterIsInstance<MelodyNoteLayer>().let { it.last().notes to it.dropLast(1).flatMap { it.notes } }
+            val score = performChords(sample, ChordPattern.BLOCK, MelodyInstrument.LEAD, placement = placement).score
+            val tune = (score.layers.last() as MelodyNoteLayer).notes
 
             assertTrue(name, tune.all { it.startTick >= 0 && it.lengthTick > 0 && it.midi in LOWEST_KEY..HIGHEST_KEY })
             tune.zipWithNext { note, next -> assertTrue("$name $note $next", note.endTick <= next.startTick) }
-            assertTrue("$name ${tune.last()}", tune.last().endTick < chords.maxOf { it.endTick } + BEAT)
+            assertTrue("$name ${tune.last()}", tune.last().endTick <= score.chordSections.single().lengthTick)
         }
     }
 
@@ -293,7 +293,8 @@ class TuneComposerTest {
 
     /** 이 테마로 [chords] 를 다 친 뒤 곡의 처음으로 돌아가 한 번 더 치는 것. */
     private fun ThemeFlow.playingTwice(chords: List<Chord>): ChordSample.Varied {
-        val twice = progressionOf(chords + chords, tonality = progression.tonality).copy(returns = setOf(chords.size))
+        val once = progressionOf(chords, tonality = progression.tonality)
+        val twice = progressionOf(chords + chords, tonality = progression.tonality).copy(returns = setOf(once.links.sumOf { it.halves }))
         return theme.songOver(progression, placement = null).copy(progression = twice)
     }
 

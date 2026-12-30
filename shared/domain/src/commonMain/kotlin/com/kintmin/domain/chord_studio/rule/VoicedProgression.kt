@@ -49,12 +49,12 @@ internal fun beatGroupsIn(beatsPerBar: Int): List<List<Int>> = when (beatsPerBar
 
 internal fun List<Int>.toBeats(): List<Beat> = zip(runningFold(0, Int::plus)) { length, start -> Beat(start, length) }
 
-/** [chord] 가 울리기 시작하는 때. */
-internal class VoicedCue(val startTick: Int, val chord: ChordVoices)
+/** [chord] 가 울리기 시작하는 때. [isHeld] 면 앞에서 누른 것이 이어질 뿐이라 새로 치지 않는다. */
+internal class VoicedCue(val startTick: Int, val chord: ChordVoices, val isHeld: Boolean = false)
 
 /**
- * 화음을 친 것. 베이스와 나머지는 악기가 달라 따로 담는다. [chords] 는 시작 순서고, [endTick] 은 마지막 화음의 몫이 끝나는 때다.
- * [lead] 는 나머지가 화음이 바뀌는 때보다 앞당겨 울리는 만큼이다.
+ * 화음을 친 것. 베이스와 나머지는 악기가 달라 따로 담는다. [chords] 는 칸마다 하나씩 시작 순서고, [endTick] 은 마지막 화음의 몫이 끝나는
+ * 때다. [lead] 는 나머지가 화음이 바뀌는 때보다 앞당겨 울리는 만큼이다.
  */
 internal class Phrase(
     val bass: List<MelodyNote>,
@@ -64,7 +64,9 @@ internal class Phrase(
     val lead: Int = 0,
 ) {
 
-    val cues: List<ChordCue> get() = chords.map { ChordCue(it.startTick, it.chord.source.link) }
+    val strikes: List<VoicedCue> get() = chords.filterNot { it.isHeld }
+
+    val cues: List<ChordCue> get() = strikes.map { ChordCue(it.startTick, it.chord.source.link) }
 
     /** 화음이 바뀌는 때는 두고 치는 음만 바꾼 것. */
     fun playing(bass: List<MelodyNote> = this.bass, upper: List<MelodyNote> = this.upper) = Phrase(bass, upper, chords, endTick, lead)
@@ -107,7 +109,8 @@ internal class NoteWriter(private val offset: Int) {
 
 /**
  * [placement] 에 붙일 것이면 그 곡의 박자로, 거기 있는 멜로디 아래에 놓는다. 가락을 얹을 것이면 어떤 가락이든 같은 자리에 놓는다.
- * 가락을 고칠 때마다 화음이 달라지면 무엇을 고쳤는지 들리지 않는다.
+ * 가락을 고칠 때마다 화음이 달라지면 무엇을 고쳤는지 들리지 않는다. [isBySlot] 이면 2.3.0 처럼 여러 칸에 걸친 화음을 칸마다 따로 놓고
+ * 다시 친다.
  */
 internal fun voicedProgressionOf(
     sample: ChordSample.Passage,
@@ -115,6 +118,7 @@ internal fun voicedProgressionOf(
     random: Random = Random,
     isUnderTune: Boolean = (sample as? ChordSample.Varied)?.tune != null,
     pattern: ChordPattern = (sample as? ChordSample.Varied)?.variation?.pattern ?: ChordPattern.BLOCK,
+    isBySlot: Boolean = false,
 ): VoicedProgression {
     val varied = sample as? ChordSample.Varied
     val voicing = varied?.variation?.voicing ?: ChordVoicing.CLOSE
@@ -122,7 +126,7 @@ internal fun voicedProgressionOf(
 
     fun progressionOf(tonic: Int, scale: Set<Int>, place: (ChordVoicer) -> List<ChordVoices>): VoicedProgression {
         val voicer = ChordVoicer(voicing, scale, melodyBottom = setting.melodyBottom ?: TUNE_BOTTOM.takeIf { isUnderTune })
-        return VoicedProgression(place(voicer), tonic, voicer, random, setting, tune = varied?.movedTune)
+        return VoicedProgression(place(voicer), tonic, voicer, random, setting, tune = varied?.movedTune, isBySlot = isBySlot)
     }
 
     fun shaped(chords: List<List<Int>>): VoicedProgression {
@@ -137,12 +141,17 @@ internal fun voicedProgressionOf(
     fun placed(progression: ChordProgression): VoicedProgression {
         val home = progression.home
         return progressionOf(home.tonic.pitchClass, home.pitchClasses) { voicer ->
-            val before = progression.preceding.mapIndexed { index, chord -> index to chord }
             val sources = progression.sources
-            val chords = sources.map { before.size + it.slot to progression.chords[it.link] }
-            voicer.place(before + chords).drop(before.size).zip(sources) { keys, source ->
+            val chords = progression.chordsInSlots
+            val before = progression.preceding.size
+            val keys = if (isBySlot) {
+                voicer.place(chords.take(before) + sources.map { ChordInSlot(before + it.slot, progression.chords[it.link]) }).drop(before)
+            } else {
+                voicer.place(chords).drop(before).let { placed -> sources.map { placed[it.link] } }
+            }
+            sources.zip(keys) { source, voiced ->
                 val chord = progression.chords[source.link]
-                ChordVoices(keys, source, setting.holdTick, tones = chord.pitchClasses, root = chord.root.pitchClass)
+                ChordVoices(voiced, source, setting.holdTick, tones = chord.pitchClasses, root = chord.root.pitchClass)
             }
         }
     }
@@ -155,6 +164,10 @@ internal fun voicedProgressionOf(
         is ChordSample.Varied -> placed(sample.progression)
     }
 }
+
+/** 맨 윗소리가 가락 구실을 하는가. 가락을 얹었거나 곡에 멜로디가 있으면 화음은 그 아래에서 받치기만 한다. */
+internal fun ChordSample.Varied.hasTopLine(placement: ChordPlacement?): Boolean =
+    tune == null && settingOf(placement, this, variation.pattern, variation.voicing, isUnderTune = false).melodyBottom == null
 
 /** 다시 연 화음은 처음 칠 때 곡에서 따른 것을 지켜야, 바꾸지 않은 화음의 음표가 그대로 남는다. 그새 곡에 멜로디가 늘었을 수 있다. */
 private fun settingOf(
@@ -186,13 +199,28 @@ private fun settingOf(
     return rhythm.copy(melodyBottom = room.melodyBottom, melody = melody)
 }
 
+/** 앞에서 이미 울린 화음부터 차례로, 놓을 화음과 그것이 시작하는 칸. */
+internal val ChordProgression.chordsInSlots: List<ChordInSlot>
+    get() {
+        // 네 칸짜리 토막으로 자르느라 늘인 만큼보다 짧아진 화음이 있을 수 있다.
+        val starts = links.runningFold(0) { half, link -> half + (link.halves - link.stretch).coerceAtLeast(0) }
+        return preceding.mapIndexed(::ChordInSlot) + links.zip(starts) { link, start ->
+            ChordInSlot(preceding.size + start / LinkedChord.HALVES_IN_SLOT, link.chord, link.direction)
+        }
+    }
+
 /** 화음마다 놓일 칸. 한 칸보다 길면 칸마다 한 번씩, 짧으면 한 칸을 둘이 나눠 담는다. */
 private val ChordProgression.sources: List<ChordSource>
     get() = links.flatMapIndexed { index, link -> List(link.halves) { index } }
         .chunked(LinkedChord.HALVES_IN_SLOT)
         .flatMapIndexed { slot, halves ->
             halves.distinct().mapIndexed { half, link ->
-                ChordSource(link, slot, isLater = half > 0, isReturn = half == 0 && slot in returns)
+                ChordSource(
+                    link, slot,
+                    isLater = half > 0,
+                    isReturn = half == 0 && slot in returnSlots,
+                    endsHalfway = halves.size < LinkedChord.HALVES_IN_SLOT,
+                )
             }
         }
 
@@ -209,10 +237,10 @@ internal class VoicedProgression(
     val scale: Set<Int> = voicer.scale,
     val tune: Tune? = null,
     private val following: List<ChordVoices> = chords,
+    val isBySlot: Boolean = false,
 ) {
 
     val beatsPerBar: Int = setting.beatsPerBar
-    val holdTick: Int = setting.holdTick
 
     /** 화음 하나의 몫. 한 마디고, 일곱으로 세면 두 마디다. */
     val bar: Int = beatsPerBar * BEAT
@@ -228,7 +256,7 @@ internal class VoicedProgression(
     fun isStrong(tick: Int): Boolean = strongBeats.any { it.start == tick }
 
     fun withChords(chords: List<ChordVoices>, scale: Set<Int> = this.scale, following: List<ChordVoices> = chords) =
-        VoicedProgression(chords, tonic, voicer, random, setting, scale, tune, following)
+        VoicedProgression(chords, tonic, voicer, random, setting, scale, tune, following, isBySlot)
 
     /** [index] 번째 화음 바로 뒤에 울리는 화음. */
     fun nextOf(index: Int): ChordVoices? = following.getOrNull(index + 1)
@@ -245,7 +273,7 @@ internal class VoicedProgression(
 
     /** 이 화음으로 넘어가느라 바로 앞에 끼우는 화음. */
     fun ChordVoices.approachedBy(keys: VoicedKeys, length: Int, tones: Set<Int> = keys.pitchClasses) =
-        ChordVoices(keys, source.copy(isApproach = true, isReturn = false), length, tones)
+        ChordVoices(keys, source.copy(isApproach = true, isReturn = false, endsHalfway = false), length, tones)
 
     /** 윗소리에서 고른 [count] 개. 모자라면 멜로디 아래까지 위로, 그다음 베이스까지 아래로 잇는다. */
     fun ChordVoices.tones(count: Int, highest: Int = HIGHEST_KEY): List<Int> {
