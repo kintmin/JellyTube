@@ -455,11 +455,29 @@ class ChordStudioViewModelTest {
 
         viewModel.sendIntent(ChordStudioIntent.OnInsertLink)
         viewModel.sendIntent(ChordStudioIntent.OnSelectLink(0))
-        assertRefused(ChordStudioIntent.OnLengthenLink(halves = 1))
         // 같은 것을 잇달아 보내면 연타로 보고 거른다.
         viewModel.sendIntent(ChordStudioIntent.OnClickLink(viewModel.uiState.value.nextChords.matching.first()))
         assertRefused(ChordStudioIntent.OnInsertLink)
         collecting.cancel()
+    }
+
+    @Test
+    fun `길이를 바꾸면 그 화음만 길어지고, 만들던 곡에 다른 소리가 있으면 뒤를 두고 다음 화음과 시간을 나눈다`() = runTest(dispatcher) {
+        fun ChordStudioViewModel.lengthenFirst(): List<Int> {
+            sendIntent(ChordStudioIntent.OnStartLinking(fourChords))
+            sendIntent(ChordStudioIntent.OnSelectLink(0))
+            sendIntent(ChordStudioIntent.OnLengthenLink(halves = 1))
+            return checkNotNull(uiState.value.progression).links.map { it.halves }
+        }
+        val halves = fourChords.links.map { it.halves }
+        val empty = openedViewModel(emptyPlace)
+        val withSound = openedViewModel()
+
+        listOf(viewModel(), empty).forEach { assertEquals(listOf(halves[0] + 1) + halves.drop(1), it.lengthenFirst()) }
+        assertEquals(listOf(halves[0] + 1, halves[1] - 1) + halves.drop(2), withSound.lengthenFirst())
+
+        withSound.sendIntent(ChordStudioIntent.OnLengthenLink(halves = 1))
+        assertTrue(withSound.eventFlow.first() is ChordStudioEvent.ShowToast)
     }
 
     @Test

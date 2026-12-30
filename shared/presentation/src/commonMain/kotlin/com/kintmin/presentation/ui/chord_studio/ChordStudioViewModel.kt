@@ -22,6 +22,7 @@ import com.kintmin.domain.chord_studio.rule.continuedBy
 import com.kintmin.domain.chord_studio.rule.firstBetween
 import com.kintmin.domain.chord_studio.rule.hasMelody
 import com.kintmin.domain.chord_studio.rule.hasRoom
+import com.kintmin.domain.chord_studio.rule.hasSoundAhead
 import com.kintmin.domain.chord_studio.rule.lengthening
 import com.kintmin.domain.chord_studio.rule.moving
 import com.kintmin.domain.chord_studio.rule.movingSkeleton
@@ -229,12 +230,13 @@ class ChordStudioViewModel(
                 editLink { index -> moving(index, index + intent.steps)?.let { it to index + intent.steps } }
 
             is ChordStudioIntent.OnLengthenLink -> {
+                val keepsRest = _uiState.value.placement?.hasSoundAhead == true
                 val refusal = if (intent.halves > 0) {
                     "다음 화음이 짧아 더 늘릴 수 없습니다. 다음 화음을 빼면 이 화음이 이어집니다."
                 } else {
                     "마지막 화음은 더 줄일 수 없습니다. 곡이 마디 가운데에서 끝나게 됩니다."
                 }
-                editLink(refusal) { index -> lengthening(index, intent.halves)?.let { it to index } }
+                editLink(refusal) { index -> lengthening(index, intent.halves, keepsRest)?.let { it to index } }
             }
 
             is ChordStudioIntent.OnSelectStart ->

@@ -29,13 +29,20 @@ data class ChordProgression(
     /** 조를 모르면 첫 화음을 으뜸화음으로 본다. */
     val tonic: PitchName get() = tonality?.tonic ?: chords.first().root
 
-    /** 이은 화음이 차지하는 칸 수. */
-    val slotCount: Int get() = links.sumOf { it.halves } / LinkedChord.HALVES_IN_SLOT
+    /** 이은 화음이 차지하는 칸 수. 끝에 반 칸이 남으면 끝 화음이 채워 울린다. */
+    val slotCount: Int get() = (links.sumOf { it.halves } + 1) / LinkedChord.HALVES_IN_SLOT
 
-    operator fun plus(next: LinkedChord): ChordProgression = copy(links = links + next)
+    /** 끝 화음이 채워 울리던 데까지 제 길이로 삼은 것. 그래야 뒤에 이어도 들리던 길이가 그대로다. */
+    internal val filledLinks: List<LinkedChord>
+        get() {
+            val left = slotCount * LinkedChord.HALVES_IN_SLOT - links.sumOf { it.halves }
+            return if (left == 0) links else links.dropLast(1) + links.last().run { copy(halves = halves + left) }
+        }
+
+    operator fun plus(next: LinkedChord): ChordProgression = copy(links = filledLinks + next)
 
     operator fun plus(phrase: ChordPhrase): ChordProgression = copy(
-        links = links + phrase.links,
+        links = filledLinks + phrase.links,
         tonality = tonality ?: phrase.tonality,
         returns = if (phrase.goal == PhraseGoal.OPENING) returns + slotCount else returns,
     )

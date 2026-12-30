@@ -38,14 +38,26 @@ fun ChordProgression.moving(index: Int, to: Int): ChordProgression? {
     return editedTo(others.take(to) + links[index] + others.drop(to))
 }
 
-/** [index] 번째 화음을 [halves] 만큼 늘인 것. 그만큼 다음 화음이 줄고, 끝 화음은 칸을 채우며 뒤로 늘어난다. 그럴 수 없으면 null 이다. */
-fun ChordProgression.lengthening(index: Int, halves: Int): ChordProgression? {
-    val changed = if (index == links.lastIndex) {
-        links.lengthening(index, by = halves * HALVES_IN_SLOT)
-    } else {
-        links.lengthening(index, by = halves).lengthening(index + 1, by = -halves)
+/**
+ * [index] 번째 화음만 [halves] 만큼 늘인 것. 뒤는 그만큼 밀리고, 끝 화음은 칸을 채우며 늘어난다. [keepsRest] 면 뒤를 제자리에 두고
+ * 다음 화음이 그만큼 준다. 그럴 수 없으면 null 이다.
+ */
+fun ChordProgression.lengthening(index: Int, halves: Int, keepsRest: Boolean): ChordProgression? {
+    val changed = when {
+        index == links.lastIndex -> filledLinks.lengthening(index, by = halves * HALVES_IN_SLOT)
+        keepsRest -> links.lengthening(index, by = halves).lengthening(index + 1, by = -halves)
+        else -> links.lengthening(index, by = halves)
     }
-    return if (changed.all { it.halves > 0 }) editedTo(changed) else null
+    return if (changed.all { it.halves > 0 }) copy(returns = returnsAfterMoving(changed)).editedTo(changed) else null
+}
+
+/** 길이만 바뀐 [moved] 에서 곡의 처음으로 돌아가는 칸. 밀리거나 당겨져도 돌아가던 화음에서 돌아간다. */
+private fun ChordProgression.returnsAfterMoving(moved: List<LinkedChord>): Set<Int> {
+    val (starts, movedStarts) = listOf(links, moved).map { it.runningFold(0) { start, link -> start + link.halves } }
+    return returns.map { slot ->
+        val index = starts.indexOfLast { it <= slot * HALVES_IN_SLOT }
+        (movedStarts[index] + 1) / HALVES_IN_SLOT
+    }.toSet()
 }
 
 /** 조를 붙박지 않으면 첫 화음을 바꿀 때 으뜸음까지 바뀌어, 고른 멜로디가 통째로 옮겨진다. */
