@@ -83,13 +83,7 @@ internal val RhythmTestUiState.statusDescription: String
         Phase.GRADED -> if (isCorrect) {
             "소리가 난 칸을 모두 맞혔습니다.\n${question.feature.description}"
         } else {
-            val missedCount = (question.answer - chosenHits).size
-            val wrongCount = (chosenHits - question.answer).size
-            val marks = listOfNotNull(
-                "놓친 칸 ${missedCount}개(테두리)".takeIf { missedCount > 0 },
-                "잘못 채운 칸 ${wrongCount}개(X)".takeIf { wrongCount > 0 },
-            ).joinToString()
-            "$marks\n${question.feature.description}\n풀이는 채운 리듬을 먼저, 정답을 나중에 들려줍니다."
+            "$missedCellsText\n${question.feature.description}\n풀이는 채운 리듬을 먼저, 정답을 나중에 들려줍니다."
         }
     }
 

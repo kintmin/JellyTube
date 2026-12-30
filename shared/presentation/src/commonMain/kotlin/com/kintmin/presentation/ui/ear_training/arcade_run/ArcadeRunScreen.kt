@@ -36,6 +36,7 @@ import com.kintmin.presentation.component.core.dialog.JellyTubeConfirmDialog
 import com.kintmin.presentation.layout.SideColumnWidth
 import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.ui.ear_training.arcade_run.ArcadeRunUiState.Phase
+import com.kintmin.presentation.ui.ear_training.common.CountdownView
 import org.koin.compose.viewmodel.koinViewModel
 
 private const val SINK_MILLIS = 600
@@ -110,7 +111,7 @@ fun ArcadeRunScreen(
             ArcadeChoicesView(
                 modifier = Modifier.padding(screenHorizontalMargin),
                 data = data,
-                onClickChoice = { sendIntent(ArcadeRunIntent.OnClickChoice(it)) },
+                sendIntent = sendIntent,
             )
         }
         when {
@@ -125,6 +126,7 @@ fun ArcadeRunScreen(
                 choices()
             }
         }
+        Box(modifier = contentModifier, contentAlignment = Alignment.Center) { CountdownView(countdown = data.sounding?.countdown) }
     }
 }
 

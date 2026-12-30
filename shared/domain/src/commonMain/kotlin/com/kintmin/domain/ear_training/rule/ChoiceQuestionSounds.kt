@@ -11,15 +11,15 @@ import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
 
-/** 문제의 소리. [fromTonic] 이면 음을 묻는 문제 앞에 으뜸음을 알려 준다. 끝맺음은 첫 화음이 으뜸화음이라 따로 알려 주지 않는다. */
-fun ChoiceQuestion.soundOfQuestion(fromTonic: Boolean): EarTestSound = when (this) {
+/** 문제의 소리. 음을 묻는 문제는 으뜸음부터 알려 준다. 끝맺음은 첫 화음이 으뜸화음이라 따로 알려 주지 않는다. */
+fun ChoiceQuestion.soundOfQuestion(): EarTestSound = when (this) {
     is ChoiceQuestion.ChordKinds -> question.soundOf(EarTestPart.QUESTION, chosen = null)
     is ChoiceQuestion.Intervals -> question.soundOf(EarTestPart.QUESTION, chosen = null)
     is ChoiceQuestion.Cadences -> question.soundOf(EarTestPart.QUESTION, chosen = null)
     is ChoiceQuestion.MelodyVariations -> question.soundOf(EarTestPart.QUESTION)
     is ChoiceQuestion.Meters -> question.soundOf(EarTestPart.QUESTION, chosen = null)
     is ChoiceQuestion.MelodyChords -> question.soundOf(EarTestPart.QUESTION)
-    is ChoiceQuestion.Pitches -> question.soundOf(if (fromTonic) EarTestPart.WHOLE else EarTestPart.QUESTION)
+    is ChoiceQuestion.Pitches -> question.soundOf(EarTestPart.WHOLE)
 }
 
 /** 보기 하나가 내는 소리. */

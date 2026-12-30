@@ -15,6 +15,17 @@ internal val RhythmLine.label: String?
 internal fun RhythmQuestion.spokenNameOf(hit: RhythmHit): String =
     listOfNotNull(hit.line.label, "${hit.cell / cellsPerBeat + 1}박의 ${hit.cell % cellsPerBeat + 1}번째 칸").joinToString()
 
+/** 틀린 칸이 몇인지와, 칸에 어떻게 표시되는지. */
+internal val RhythmTestUiState.missedCellsText: String
+    get() {
+        val missedCount = (question.answer - chosenHits).size
+        val wrongCount = (chosenHits - question.answer).size
+        return listOfNotNull(
+            "놓친 칸 ${missedCount}개(테두리)".takeIf { missedCount > 0 },
+            "잘못 채운 칸 ${wrongCount}개(X)".takeIf { wrongCount > 0 },
+        ).joinToString()
+    }
+
 internal val RhythmFeature.description: String
     get() = when (this) {
         is RhythmFeature.Offbeat -> "엇박: 박과 박 사이에서 울립니다. ${beats.beatNames}의 뒤 칸입니다."

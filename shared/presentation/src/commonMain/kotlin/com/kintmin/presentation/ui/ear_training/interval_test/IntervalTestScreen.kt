@@ -84,8 +84,8 @@ private val IntervalTestUiState.steps: ListeningSteps?
 
 private val IntervalTestUiState.statusTitle: String
     get() = when (phase) {
-        Phase.READY -> "두 음의 거리를 들어 보세요"
-        Phase.ANSWERING -> "두 음은 얼마나 떨어져 있나요?"
+        Phase.READY -> "두 음의 높이 차이를 들어 보세요"
+        Phase.ANSWERING -> "두 음의 높이는 얼마나 다른가요?"
         Phase.GRADED -> if (isCorrect) "정답입니다" else "틀렸습니다"
     }
 

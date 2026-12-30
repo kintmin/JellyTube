@@ -75,7 +75,7 @@ internal val ChoiceTestUiState.statusTitle: String
 
 private val ChoiceTestUiState.prompt: String
     get() = when (question) {
-        is ChoiceQuestion.Intervals -> "두 음은 얼마나 떨어져 있나요?"
+        is ChoiceQuestion.Intervals -> "두 음의 높이는 얼마나 다른가요?"
         is ChoiceQuestion.ChordKinds -> "어떤 화음이었나요?"
         is ChoiceQuestion.Cadences -> if (leadInTonality == null) "어떻게 이어졌나요?" else "어떻게 끝났나요?"
         is ChoiceQuestion.MelodyVariations -> "어떻게 바뀌었나요?"

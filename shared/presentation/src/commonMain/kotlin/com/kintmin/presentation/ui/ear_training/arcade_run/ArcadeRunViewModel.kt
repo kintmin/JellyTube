@@ -10,7 +10,6 @@ import com.kintmin.domain.ear_training.model.ChoiceQuestion
 import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.EarTrainingMode
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
-import com.kintmin.domain.ear_training.rule.nextChoiceQuestion
 import com.kintmin.domain.ear_training.rule.soundOfChoice
 import com.kintmin.domain.ear_training.rule.soundOfQuestion
 import com.kintmin.domain.ear_training.rule.soundOfScale
@@ -25,6 +24,14 @@ import com.kintmin.presentation.port.playback.PlaybackController
 import com.kintmin.presentation.ui.ear_training.arcade_run.ArcadeRunUiState.Phase
 import com.kintmin.presentation.ui.ear_training.arcade_run.navigation.ArcadeRunScreenRoute
 import com.kintmin.presentation.ui.ear_training.common.EarTestPlayer
+import com.kintmin.presentation.ui.ear_training.common.EarTestUiState
+import com.kintmin.presentation.ui.ear_training.common.question.AnswerIntent
+import com.kintmin.presentation.ui.ear_training.common.question.AnswerNames
+import com.kintmin.presentation.ui.ear_training.common.question.AskedQuestion
+import com.kintmin.presentation.ui.ear_training.common.question.answerNames
+import com.kintmin.presentation.ui.ear_training.common.question.answeredWith
+import com.kintmin.presentation.ui.ear_training.common.question.soundOf
+import com.kintmin.presentation.ui.ear_training.common.question.updated
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
@@ -78,6 +85,8 @@ class ArcadeRunViewModel(
     private fun handleIntent(intent: ArcadeRunIntent) {
         when (intent) {
             is ArcadeRunIntent.OnClickChoice -> answer(intent.index)
+            is ArcadeRunIntent.OnClickCell -> clickCell(intent)
+            ArcadeRunIntent.OnClickConfirm -> confirm()
             ArcadeRunIntent.OnClickListenAgain -> listenAgain()
             ArcadeRunIntent.OnClickSkip -> skip()
             ArcadeRunIntent.OnClickRestart -> restart()
@@ -96,24 +105,43 @@ class ArcadeRunViewModel(
     }
 
     private fun answer(index: Int) {
+        val question = _uiState.value.question
+        if (question is ArcadeQuestion.Choice) grade(question.copy(chosen = index))
+    }
+
+    private fun clickCell(intent: ArcadeRunIntent.OnClickCell) {
+        val state = _uiState.value
+        val question = state.question
+        if (state.isPaused || state.phase != Phase.ASKING || question !is ArcadeQuestion.Grid) return
+        val filled = question.asked.answeredWith(AnswerIntent.OnClickCell(intent.hit)) as AskedQuestion.Rhythm
+        _uiState.value = state.copy(question = ArcadeQuestion.Grid(filled))
+    }
+
+    private fun confirm() {
+        val question = _uiState.value.question
+        if (question !is ArcadeQuestion.Grid || !question.asked.state.canProceed) return
+        grade(ArcadeQuestion.Grid(question.asked.updated(phase = EarTestUiState.Phase.GRADED) as AskedQuestion.Rhythm))
+    }
+
+    private fun grade(answered: ArcadeQuestion) {
         val state = _uiState.value
         if (state.isPaused || state.phase != Phase.ASKING) return
-        val graded = state.copy(run = state.run.answered(index == state.question.answerIndex), phase = Phase.GRADED, chosen = index)
+        val graded = state.copy(run = state.run.answered(answered.isCorrect), phase = Phase.GRADED, question = answered)
         _uiState.value = graded
-        record(graded, index)
+        record(graded)
         proceed()
     }
 
-    private fun record(state: ArcadeRunUiState, chosen: Int) {
-        val names = state.question.choiceNames
+    private fun record(state: ArcadeRunUiState) {
+        val names = state.question.answerNames
         val answered = AnsweredQuestion(
             answeredAtMillis = nowMillis(),
             sessionStartedAtMillis = startedAtMillis,
             mode = if (state.game == null) EarTrainingMode.ARCADE_MIX else EarTrainingMode.ARCADE_GAME,
             lesson = state.stage.lesson,
-            choices = names,
-            answer = names[state.question.answerIndex],
-            chosen = names[chosen],
+            choices = names.choices,
+            answer = names.answer,
+            chosen = names.chosen,
             elapsedMillis = askedAt.elapsedNow().inWholeMilliseconds,
         )
         viewModelScope.launch { withContext(NonCancellable) { recordAnsweredQuestionUseCase(answered) } }
@@ -183,7 +211,7 @@ class ArcadeRunViewModel(
                 ask(state.stage)
             }
 
-            Phase.ASKING -> listen(fromTonic = true)
+            Phase.ASKING -> listen()
             Phase.GRADED -> {
                 review()
                 moveOn()
@@ -206,9 +234,10 @@ class ArcadeRunViewModel(
 
     private suspend fun introduce() {
         val state = _uiState.value
-        val question = state.question
+        // 칸을 채우는 문제는 견줄 소리가 없어, 무엇을 채울지 읽을 틈만 준다.
+        val question = (state.question as? ArcadeQuestion.Choice)?.question
         when {
-            state.run.isMixed -> delay(READ_LONG_NOTICE)
+            state.run.isMixed || question == null -> delay(READ_LONG_NOTICE)
             question is ChoiceQuestion.Pitches && !state.stage.keepsTonic -> delay(READ_LONG_NOTICE)
             question is ChoiceQuestion.Pitches -> {
                 delay(READ_NOTICE)
@@ -217,58 +246,70 @@ class ArcadeRunViewModel(
 
             else -> {
                 delay(READ_NOTICE)
-                question.choiceNames.indices.forEach { playChoice(it) }
+                question.choiceNames.indices.forEach { playChoice(question, it) }
             }
         }
         delay(BEFORE_FIRST_QUESTION)
     }
 
     private suspend fun ask(stage: ArcadeStage) {
-        val question = nextChoiceQuestion(stage.questions, previous = _uiState.value.question, stage.keepsTonic)
-        _uiState.update { it.copy(stage = stage, question = question, phase = Phase.ASKING, chosen = null) }
+        val question = nextArcadeQuestion(stage, previous = _uiState.value.question)
+        _uiState.update { it.copy(stage = stage, question = question, phase = Phase.ASKING, playedChoice = null) }
         askedAt = TimeSource.Monotonic.markNow()
-        listen(fromTonic = !stage.keepsTonic)
+        listen()
     }
 
-    private suspend fun listen(fromTonic: Boolean) =
-        player.playToEnd(EarTestPart.QUESTION, _uiState.value.question.soundOfQuestion(fromTonic))
+    private suspend fun listen() {
+        val sound = when (val question = _uiState.value.question) {
+            is ArcadeQuestion.Choice -> question.question.soundOfQuestion()
+            is ArcadeQuestion.Grid -> question.asked.soundOf(EarTestPart.WHOLE)
+        }
+        player.playToEnd(EarTestPart.QUESTION, sound)
+    }
 
     /** 틀렸으면 고른 소리와 정답을 이어 들려준다. */
     private suspend fun review() {
         val state = _uiState.value
-        val question = state.question
-        val chosen = state.chosen
-        if (state.isCorrect || chosen == null) {
+        if (state.isCorrect) {
             delay(SHOW_HIT)
             return
         }
         delay(SHOW_MISS)
-        playChoice(chosen)
-        if (question is ChoiceQuestion.Pitches) {
-            player.playToEnd(EarTestPart.SOLUTION, question.question.soundToTonic())
-        } else {
-            playChoice(question.answerIndex)
+        when (val asked = state.question) {
+            is ArcadeQuestion.Choice -> reviewChoice(asked)
+            is ArcadeQuestion.Grid -> player.playToEnd(EarTestPart.SOLUTION, asked.asked.soundOf(EarTestPart.SOLUTION))
         }
     }
 
-    private suspend fun playChoice(index: Int) {
+    private suspend fun reviewChoice(asked: ArcadeQuestion.Choice) {
+        val question = asked.question
+        asked.chosen?.let { playChoice(question, it) }
+        if (question is ChoiceQuestion.Pitches) {
+            _uiState.update { it.copy(playedChoice = null) }
+            player.playToEnd(EarTestPart.SOLUTION, question.question.soundToTonic())
+        } else {
+            playChoice(question, question.answerIndex)
+        }
+    }
+
+    /** 다음 소리로 넘어갈 때까지 [index] 를 알린 채로 둔다. 사이에 지우면 글이 깜박인다. */
+    private suspend fun playChoice(question: ChoiceQuestion, index: Int) {
         _uiState.update { it.copy(playedChoice = index) }
-        player.playToEnd(EarTestPart.SOLUTION, _uiState.value.question.soundOfChoice(index))
-        _uiState.update { it.copy(playedChoice = null) }
+        player.playToEnd(EarTestPart.SOLUTION, question.soundOfChoice(index))
         delay(BETWEEN_CHOICES)
     }
 
     private suspend fun moveOn() {
         val run = _uiState.value.run
         if (run.isOver) {
-            _uiState.update { it.copy(phase = Phase.OVER) }
+            _uiState.update { it.copy(phase = Phase.OVER, playedChoice = null) }
             showNewBadges()
             return
         }
         val stage = run.nextStage()
         if (run.startsStage) {
-            val question = nextChoiceQuestion(stage.questions, previous = null, stage.keepsTonic)
-            _uiState.update { it.copy(stage = stage, question = question, phase = Phase.INTRO, chosen = null) }
+            val question = nextArcadeQuestion(stage, previous = null)
+            _uiState.update { it.copy(stage = stage, question = question, phase = Phase.INTRO, playedChoice = null) }
             introduce()
         }
         ask(stage)
@@ -282,6 +323,16 @@ class ArcadeRunViewModel(
         player.release()
         super.onCleared()
     }
+
+    private val ArcadeQuestion.answerNames: AnswerNames
+        get() = when (this) {
+            is ArcadeQuestion.Choice -> {
+                val names = question.choiceNames
+                AnswerNames(names, answer = names[question.answerIndex], chosen = chosen?.let(names::get).orEmpty())
+            }
+
+            is ArcadeQuestion.Grid -> asked.answerNames
+        }
 
     private fun nowMillis(): Long = Clock.System.now().toEpochMilliseconds()
 

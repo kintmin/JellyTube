@@ -10,6 +10,8 @@ import com.kintmin.domain.ear_training.model.ChoiceAnswer
 import com.kintmin.domain.ear_training.model.ArcadeGame
 import com.kintmin.domain.ear_training.model.ArcadeStage
 import com.kintmin.domain.ear_training.model.Badge
+import com.kintmin.domain.ear_training.model.EarLesson
+import com.kintmin.domain.ear_training.model.EarTestStep
 import com.kintmin.domain.ear_training.model.EarTrainingMode
 import com.kintmin.domain.ear_training.model.EarnedBadge
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
@@ -98,9 +100,19 @@ class ArcadeRunViewModelTest {
     /** 소개와 풀이를 다 듣고 다음에 답할 문제가 다 울릴 때까지 기다린다. */
     private fun TestScope.listenThrough() = advanceUntilIdle()
 
-    private fun ArcadeRunViewModel.answer(isCorrect: Boolean) {
-        val answer = state.question.answerIndex
-        sendIntent(ArcadeRunIntent.OnClickChoice(if (isCorrect) answer else state.question.choiceNames.indices.first { it != answer }))
+    private val ArcadeRunViewModel.choice get() = (state.question as ArcadeQuestion.Choice).question
+
+    private fun ArcadeRunViewModel.answer(isCorrect: Boolean) = when (val asked = state.question) {
+        is ArcadeQuestion.Choice -> {
+            val answer = asked.question.answerIndex
+            val wrong = asked.question.choiceNames.indices.first { it != answer }
+            sendIntent(ArcadeRunIntent.OnClickChoice(if (isCorrect) answer else wrong))
+        }
+
+        is ArcadeQuestion.Grid -> {
+            asked.asked.state.question.answer.drop(if (isCorrect) 0 else 1).forEach { sendIntent(ArcadeRunIntent.OnClickCell(it)) }
+            sendIntent(ArcadeRunIntent.OnClickConfirm)
+        }
     }
 
     private fun TestScope.answerThrough(viewModel: ArcadeRunViewModel, vararg answers: Boolean) = answers.forEach {
@@ -134,7 +146,56 @@ class ArcadeRunViewModelTest {
         val stages = viewModel.state.run.stages
         answerThrough(viewModel, *BooleanArray(stages.size * ArcadeRun.QUESTIONS_PER_STAGE) { true })
 
-        assertEquals(stages.filter { it.game != ArcadeGame.PITCH }.flatMap { listOf(it to 0, it to 1) }, introduced.distinct())
+        val compared = stages.filter { it.game !in setOf(ArcadeGame.PITCH, ArcadeGame.DRUM_RHYTHM, ArcadeGame.MELODY_RHYTHM) }
+        assertEquals(compared.flatMap { listOf(it to 0, it to 1) }, introduced.distinct())
+    }
+
+    @Test
+    fun `견줄 소리를 들려주기 시작하면 문제가 나올 때까지 어느 쪽인지 알리는 글이 사라지지 않는다`() = runTest(dispatcher) {
+        val viewModel = viewModel(ArcadeGame.CADENCE)
+        val introduced = mutableListOf<Int?>()
+        backgroundScope.launch {
+            viewModel.uiState.collect { state -> if (state.phase == Phase.INTRO) introduced += state.playedChoice }
+        }
+
+        listenThrough()
+
+        assertEquals(listOf(0, 1), introduced.dropWhile { it == null }.distinct())
+    }
+
+    @Test
+    fun `음을 묻는 문제는 으뜸음의 높이가 그대로여도 매번 으뜸음부터 들려준다`() = runTest(dispatcher) {
+        val viewModel = viewModel(ArcadeGame.PITCH)
+        val steps = mutableMapOf<ArcadeQuestion, Set<EarTestStep?>>()
+        backgroundScope.launch {
+            viewModel.uiState.collect { state ->
+                if (state.phase == Phase.ASKING) steps[state.question] = steps[state.question].orEmpty() + state.sounding?.step
+            }
+        }
+        listenThrough()
+        answerThrough(viewModel, true, true)
+
+        assertEquals(3, steps.size)
+        steps.values.forEach { assertTrue("$it", it.containsAll(listOf(EarTestStep.TonicChords, EarTestStep.Tonic, EarTestStep.Asked))) }
+    }
+
+    @Test
+    fun `리듬은 칸을 채우고 확인해야 답이 되고 채운 칸이 기록에 남는다`() = runTest(dispatcher) {
+        val viewModel = viewModel(ArcadeGame.DRUM_RHYTHM)
+        listenThrough()
+        val asked = (viewModel.state.question as ArcadeQuestion.Grid).asked.state.question
+
+        viewModel.sendIntent(ArcadeRunIntent.OnClickConfirm)
+        asked.answer.forEach { viewModel.sendIntent(ArcadeRunIntent.OnClickCell(it)) }
+        assertEquals(Phase.ASKING, viewModel.state.phase)
+        assertTrue("채우지 않았거나 확인하지 않았다", repository.answered.isEmpty())
+
+        viewModel.sendIntent(ArcadeRunIntent.OnClickConfirm)
+        val answered = repository.answered.single()
+        assertEquals(1, viewModel.state.run.hitCount)
+        assertEquals(EarLesson.RHYTHM_EIGHTH, answered.lesson)
+        assertEquals(answered.answer, answered.chosen)
+        assertTrue(answered.choices.isEmpty())
     }
 
     @Test
@@ -150,14 +211,14 @@ class ArcadeRunViewModelTest {
         assertEquals(Phase.ASKING, viewModel.state.phase)
         assertNotEquals(first, viewModel.state.question)
         assertEquals(1, viewModel.state.run.hitCount)
-        assertNull(viewModel.state.chosen)
+        assertNull((viewModel.state.question as ArcadeQuestion.Choice).chosen)
     }
 
     @Test
     fun `틀리면 고른 소리와 정답을 이어 들려준 뒤에 다음 문제로 간다`() = runTest(dispatcher) {
         val viewModel = viewModel(ArcadeGame.CHORD_KIND)
         listenThrough()
-        val missed = viewModel.state.question
+        val missed = viewModel.choice
         played.clear()
 
         answerThrough(viewModel, false)
@@ -165,7 +226,7 @@ class ArcadeRunViewModelTest {
         val chosen = missed.choiceNames.indices.first { it != missed.answerIndex }
         assertEquals(listOf(chosen, missed.answerIndex).map { missed.soundOfChoice(it).score }, played.take(2))
         assertEquals(Phase.ASKING, viewModel.state.phase)
-        assertNotEquals(missed, viewModel.state.question)
+        assertNotEquals(missed, viewModel.choice)
     }
 
     @Test
@@ -200,16 +261,17 @@ class ArcadeRunViewModelTest {
     fun `답할 때마다 무엇을 듣고 무엇을 골랐는지 남긴다`() = runTest(dispatcher) {
         val viewModel = viewModel(ArcadeGame.INTERVAL)
         listenThrough()
-        val asked = viewModel.state
+        val stage = viewModel.state.stage
+        val asked = viewModel.choice
 
         viewModel.answer(isCorrect = false)
 
         val answered = repository.answered.single()
-        val names = asked.question.choiceNames
+        val names = asked.choiceNames
         assertEquals(EarTrainingMode.ARCADE_GAME, answered.mode)
-        assertEquals(asked.stage.lesson, answered.lesson)
+        assertEquals(stage.lesson, answered.lesson)
         assertEquals(names, answered.choices)
-        assertEquals(names[asked.question.answerIndex], answered.answer)
+        assertEquals(names[asked.answerIndex], answered.answer)
         assertEquals(names.first { it != answered.answer }, answered.chosen)
     }
 

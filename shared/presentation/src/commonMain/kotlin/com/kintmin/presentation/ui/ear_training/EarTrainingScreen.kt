@@ -44,7 +44,7 @@ fun EarTrainingScreen(
                 if (isRelative) {
                     TestRow(
                         title = INTERVAL_TEST_NAME,
-                        summary = "두 음을 듣고 장3도, 완전5도 같은 둘 사이의 거리를 맞힙니다",
+                        summary = "두 음을 듣고 장3도, 완전5도 같은 둘의 높이 차이를 맞힙니다",
                         onClick = navigateToIntervalTest,
                     )
                 }
