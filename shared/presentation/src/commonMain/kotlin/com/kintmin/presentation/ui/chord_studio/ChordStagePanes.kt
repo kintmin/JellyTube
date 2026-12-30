@@ -10,7 +10,6 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -20,6 +19,7 @@ import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.presentation.component.core.TitledRow
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.ChoosingWay
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.StartingPoint
 import com.kintmin.presentation.ui.chord_studio.arrange.SongPlaybackView
@@ -28,16 +28,16 @@ import com.kintmin.presentation.ui.chord_studio.link.LinkedChordsView
 import com.kintmin.presentation.ui.chord_studio.link.nextChordItems
 import com.kintmin.presentation.ui.chord_studio.option.ArrangeOptionsView
 import com.kintmin.presentation.ui.chord_studio.option.ChordOptionsView
-import com.kintmin.presentation.ui.chord_studio.option.FeelingRow
+import com.kintmin.presentation.ui.chord_studio.option.FeelingOptions
 import com.kintmin.presentation.ui.chord_studio.option.LinkOptionsView
 import com.kintmin.presentation.ui.chord_studio.option.TuneOptionsView
 import com.kintmin.presentation.ui.chord_studio.option.VaryOptionsView
+import com.kintmin.presentation.ui.chord_studio.sample.DirectChordRow
 import com.kintmin.presentation.ui.chord_studio.sample.chordSampleItems
 import com.kintmin.presentation.ui.chord_studio.sample.songThemeItems
 import com.kintmin.presentation.ui.chord_studio.tune.TuneEditorView
 import com.kintmin.presentation.ui.chord_studio.tune.tuneItems
 import com.kintmin.presentation.ui.chord_studio.vary.AccompanimentThumbnail
-import com.kintmin.presentation.ui.chord_studio.vary.ChosenTechniquesView
 import com.kintmin.presentation.ui.chord_studio.vary.techniqueItems
 import kotlin.time.Duration
 
@@ -56,6 +56,7 @@ internal fun ChordStagePanes(
     val varied = data.varied
     val tune = data.tune
     val sung = data.sung
+    val isDirect = data.choosingWay == ChoosingWay.DIRECT
     // 가로에서는 고르는 자리와 목록이 따로 스크롤되므로, 새로 고르면 목록을 맨 위로 되돌려야 한다.
     if (data.stage == Stage.CHOOSING || varied == null) {
         val soFar = data.soFar
@@ -63,8 +64,9 @@ internal fun ChordStagePanes(
             modifier = modifier,
             isSideBySide = isSideBySide,
             topBar = topBar,
+            pinned = { if (data.startingPoint == StartingPoint.CHORD && isDirect) DirectChordRow(data = data, sendIntent = sendIntent) },
             options = { ChordOptionsView(modifier = it, data = data, sendIntent = sendIntent) },
-            listState = key(listOf(data.startingPoint, data.linkingUnit, data.feeling, data.style).takeIf { isSideBySide }) {
+            listState = key(listOf(data.startingPoint, data.choosingWay, data.feeling).takeIf { isSideBySide }) {
                 rememberLazyListState()
             },
             bottomPadding = bottomPadding,
@@ -79,21 +81,27 @@ internal fun ChordStagePanes(
         }
     } else if (data.stage == Stage.LINKING) {
         val progression = varied.progression
+        // 가로에서는 목록이 제 단을 따로 가져, 접으면 그 자리가 통째로 빈다.
+        val isListShown = isSideBySide || !data.isSongOptionsFolded
         ChordPanes(
             modifier = modifier,
             isSideBySide = isSideBySide,
             topBar = topBar,
             sideActions = sideActions,
             pinned = { LinkedChordsView(varied = varied, data = data, sendIntent = sendIntent) },
+            // 맨 뒤에 이을 것은 종류를 고르러 내려가 있어도 바로 이을 수 있어야 한다.
+            pinnedBelow = { if (isDirect && data.selectedLink == null && isListShown) DirectChordRow(data = data, sendIntent = sendIntent) },
             options = { LinkOptionsView(modifier = it, progression = progression, data = data, sendIntent = sendIntent) },
-            // 고른 화음을 고치는 동안에는 보던 곳을 지킨다.
-            listState = key(data.selectedLink ?: progression, listOf(data.linkingUnit, data.feeling, data.style).takeIf { isSideBySide }) {
+            // 고른 화음을 고치거나 직접 고르는 동안에는 보던 곳을 지킨다.
+            listState = key(
+                data.selectedLink ?: progression.takeUnless { isDirect },
+                listOf(data.choosingWay, data.feeling).takeIf { isSideBySide },
+            ) {
                 rememberLazyListState()
             },
             bottomPadding = bottomPadding,
         ) {
-            // 가로에서는 목록이 제 단을 따로 가져, 접으면 그 자리가 통째로 빈다.
-            if (isSideBySide || !data.isSongOptionsFolded) {
+            if (isListShown) {
                 nextChordItems(progression = progression, data = data, hasOptionsAbove = !isSideBySide, sendIntent = sendIntent)
             }
         }
@@ -105,38 +113,17 @@ internal fun ChordStagePanes(
             sideActions = sideActions,
             pinned = { LinkedChordsView(varied = varied, data = data, sendIntent = sendIntent) },
             pinnedBelow = {
-                val accompaniment = @Composable { modifier: Modifier ->
-                    Box(modifier = modifier) {
-                        TitledRow(title = "반주") {
-                            AccompanimentThumbnail(
-                                modifier = Modifier.weight(1f).padding(start = 12.dp, end = screenHorizontalMargin),
-                                varied = varied,
-                                placement = data.placement,
-                                soundingLink = data.soundingLink,
-                            )
-                        }
-                    }
-                }
-                val chosen = @Composable { modifier: Modifier ->
-                    Box(modifier = modifier) {
-                        ChosenTechniquesView(
-                            techniques = data.variation.techniques,
-                            onClick = { sendIntent(ChordStudioIntent.OnClickShowTechnique(it)) },
-                        )
-                    }
-                }
-                if (isSideBySide) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        accompaniment(Modifier.weight(1f))
-                        chosen(Modifier.weight(1f))
-                    }
-                } else {
-                    accompaniment(Modifier)
-                    chosen(Modifier)
+                TitledRow(title = "반주") {
+                    AccompanimentThumbnail(
+                        modifier = Modifier.weight(1f).padding(start = 12.dp, end = screenHorizontalMargin),
+                        varied = varied,
+                        placement = data.placement,
+                        soundingLink = data.soundingLink,
+                    )
                 }
             },
             options = { VaryOptionsView(modifier = it, data = data, sendIntent = sendIntent) },
-            listState = key(listOf(data.style, data.techniqueGroup).takeIf { isSideBySide }) { rememberLazyListState() },
+            listState = key(data.techniqueGroup.takeIf { isSideBySide }) { rememberLazyListState() },
             bottomPadding = bottomPadding,
         ) {
             techniqueItems(varied = varied, data = data, hasOptionsAbove = !isSideBySide, sendIntent = sendIntent)
@@ -172,9 +159,7 @@ internal fun ChordStagePanes(
             pinned = { LinkedChordsView(varied = varied, data = data, sendIntent = sendIntent) },
             options = {
                 Column(modifier = it) {
-                    FeelingRow(
-                        theme = data.theme,
-                        progression = varied.progression,
+                    FeelingOptions(
                         selected = data.feeling,
                         onSelect = { feeling -> sendIntent(ChordStudioIntent.OnSelectFeeling(feeling)) },
                     )

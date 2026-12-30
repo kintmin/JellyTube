@@ -3,12 +3,8 @@ package com.kintmin.domain.chord_studio.rule
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
 
-/** 화음마다 제 길이만큼 울리고, 그 길이가 한 번에 누르는 것보다 길면 다시 친다. */
-internal fun VoicedProgression.block() = eachChordIndexed({ it.length }) { _, chord ->
-    for (start in 0 until chord.length step holdTick) {
-        play(start, minOf(holdTick, chord.length - start), chord, if (start == 0) STRONG else NORMAL)
-    }
-}
+/** 화음마다 제 길이만큼 누르고 있는다. */
+internal fun VoicedProgression.block() = eachChordIndexed({ it.length }) { _, chord -> play(0, chord.length, chord, STRONG) }
 
 internal fun VoicedProgression.upward() = sweep { it }
 

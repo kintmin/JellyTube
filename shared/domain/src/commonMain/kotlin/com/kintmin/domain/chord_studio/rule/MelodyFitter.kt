@@ -90,6 +90,9 @@ val ChordPlacement.hasMelody: Boolean get() = section?.song?.tune == null && mel
 val ChordPlacement.hasRoom: Boolean
     get() = score.pitchedLayers.values.none { layer -> layer.notes.any { it.endTick > startTick } }
 
+/** 붙일 자리부터 뒤에 이미 다른 소리가 있어, 화음을 밀면 어긋나는가. 드럼과 음원까지 본다. */
+val ChordPlacement.hasSoundAhead: Boolean get() = score.endMs > score.msOf(startTick)
+
 /** 이어 붙일 가락이 앞 마디까지 부른 마지막 음. */
 internal val ChordPlacement.lastTuneKey: Int?
     get() = tuneLayer?.notes?.filter { it.endTick <= startTick }?.maxByOrNull { it.endTick }?.midi

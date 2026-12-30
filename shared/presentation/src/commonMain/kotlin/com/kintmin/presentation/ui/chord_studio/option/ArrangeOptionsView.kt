@@ -68,7 +68,7 @@ private fun ArrangeOptionsViewPreview() {
                 stage = Stage.ARRANGING,
                 theme = theme,
                 progression = song.progression,
-                chosenVariation = song.variation,
+                variation = song.variation,
                 tune = song.tune,
             ),
             sendIntent = {},

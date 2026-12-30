@@ -54,7 +54,7 @@ class ReplacementRecommenderTest {
     @Test
     fun `앞 화음이 없는 자리에서도, 어느 느낌을 골라도 고르지 않아도 권할 화음이 있다`() = forEachPlace { progression, index, replacements ->
         (listOf(null) + ChordFeeling.entries).forEach { feeling ->
-            val matching = replacements.arrangedAt(progression, index, feeling, style = null).matching
+            val matching = replacements.arrangedAt(progression, index, feeling).matching
 
             assertTrue("$progression $index $feeling", matching.isNotEmpty())
         }
@@ -70,7 +70,7 @@ class ReplacementRecommenderTest {
 
     @Test
     fun `느낌을 고르지 않아도 그 조의 화음을 권한다`() {
-        val replacements = recommendReplacements(cToAMinor, index = 1).arrangedAt(cToAMinor, index = 1, feeling = null, style = null)
+        val replacements = recommendReplacements(cToAMinor, index = 1).arrangedAt(cToAMinor, index = 1, feeling = null)
 
         assertTrue(chordOf(PitchLetter.E, ChordKind.MINOR) in replacements.matching.map { it.chord })
         assertEquals(emptyList<LinkedChord>(), replacements.others)
@@ -122,31 +122,37 @@ class ReplacementRecommenderTest {
 
                 assertTrue("$progression $index", suits.first())
                 assertEquals("$progression $index", suits.sortedDescending(), suits)
-                val (matching) = replacements.arrangedAt(progression, index, feeling = null, style = null, melody)
+                val (matching) = replacements.arrangedAt(progression, index, feeling = null, melody)
                 assertTrue("$progression $index", matching.containsAll(triads))
             }
         }
     }
 
     @Test
-    fun `색만 바꾼 화음은 근음과 3음이 그대로고, 대신 올 화음에 다시 나오지 않는다`() = forEachPlace { progression, index, replacements ->
-        val chord = progression.chords[index]
-        chord.recolored.forEach { recolored ->
-            assertEquals("$chord $recolored", chord.root.pitchClass, recolored.root.pitchClass)
-            if (chord.kind.quality != null) assertEquals("$chord $recolored", chord.third, recolored.third)
+    fun `근음과 3음은 두고 얹은 음만 바꾼 화음도, 앞 화음에 없던 음이 울리면 느낌을 고르지 않아도 권한다`() =
+        forEachPlace { progression, index, replacements ->
+            val chord = progression.chords[index]
+            chord.recolored.forEach { recolored ->
+                assertEquals("$chord $recolored", chord.root.pitchClass, recolored.root.pitchClass)
+                if (chord.kind.quality != null) assertEquals("$chord $recolored", chord.third, recolored.third)
+            }
+
+            val previous = progression.chords.getOrNull(index - 1)?.pitchClasses.orEmpty()
+            val elsewhere = progression.approachesAt(index).values.map { it.chord.key } + chord.key
+            val expected = chord.recolored.filterNot { it.key in elsewhere || previous.containsAll(it.pitchClasses) }.map { it.key }
+            val shown = replacements.arrangedAt(progression, index, feeling = null).matching.map { it.chord.key }
+            assertTrue("$progression $index ${expected - shown.toSet()}", shown.containsAll(expected))
         }
 
-        assertTrue("$chord", chord.recolored.any { it.key == chord.key })
-        assertTrue("$chord", replacements.none { link -> chord.recolored.any { it.key == link.chord.key } })
-    }
-
     @Test
-    fun `색을 바꿔도 베이스는 짚던 음을 짚고, 새 색에 없는 음이면 근음으로 돌아간다`() {
+    fun `얹은 음만 바꿔도 베이스는 짚던 음을 짚고, 새 화음에 없는 음이면 근음으로 돌아간다`() {
         val slash = Chord(PitchName(PitchLetter.G), ChordKind.MAJOR_7, bassInterval = Interval.MAJOR_SEVENTH)
 
-        slash.recolored.forEach { color ->
-            val expected = if (Interval.MAJOR_SEVENTH in color.kind.bassIntervals) slash.bass else slash.root
-            assertEquals("$color", expected.pitchClass, color.bass.pitchClass)
+        val recolored = recommendReplacements(ChordProgression(slash), index = 0).map { it.chord }.filter { it.root == slash.root }
+        slash.recolored.forEach { expected ->
+            val bass = if (Interval.MAJOR_SEVENTH in expected.kind.bassIntervals) slash.bass else slash.root
+            assertEquals("$expected", bass.pitchClass, expected.bass.pitchClass)
+            if (expected.kind != slash.kind) assertTrue("$expected", expected in recolored)
         }
     }
 
@@ -157,7 +163,7 @@ class ReplacementRecommenderTest {
             val (previous, next) = split.chords[index] to split.chords.getOrNull(index + 2)
             val replacements = recommendReplacements(split, index + 1)
             (listOf(null) + ChordFeeling.entries).forEach { feeling ->
-                val (matching, others) = replacements.arrangedAt(split, index + 1, feeling, style = null)
+                val (matching, others) = replacements.arrangedAt(split, index + 1, feeling)
 
                 assertNotNull("$progression $index $feeling", (matching + others).firstBetween(previous, next))
             }

@@ -15,17 +15,17 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
-import com.kintmin.domain.chord_studio.model.ChordGenre
 import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordRole
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordVoicing
-import com.kintmin.domain.chord_studio.rule.example
+import com.kintmin.domain.chord_studio.model.SongTheme
 import com.kintmin.domain.chord_studio.rule.performChords
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
 import kotlin.random.Random
 
 /** 이보다 길면 한 마디가 너무 좁아 치는 모양이 뭉개진다. */
@@ -82,12 +82,12 @@ internal fun AccompanimentThumbnail(
 @Preview
 @Composable
 private fun AccompanimentThumbnailPreview() {
-    val example = ChordGenre.POP.example
+    val song = ChordStudioUiState().songOf(SongTheme.RAINY_WINDOW)
     JellyTubeTheme {
         Column {
             listOf(ChordPattern.BLOCK, ChordPattern.UP_AND_DOWN, ChordPattern.WALTZ).forEach { pattern ->
-                val variation = example.variation.copy(pattern = pattern, voicing = ChordVoicing.OPEN)
-                AccompanimentThumbnail(varied = example.copy(variation = variation), placement = null, soundingLink = 1)
+                val variation = song.variation.copy(pattern = pattern, voicing = ChordVoicing.OPEN)
+                AccompanimentThumbnail(varied = song.copy(variation = variation), placement = null, soundingLink = 1)
             }
         }
     }

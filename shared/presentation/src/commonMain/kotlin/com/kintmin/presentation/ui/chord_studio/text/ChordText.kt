@@ -2,14 +2,12 @@ package com.kintmin.presentation.ui.chord_studio.text
 
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
-import com.kintmin.domain.chord_studio.model.ChordStyle
 import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.Interval
 import com.kintmin.presentation.extension.ChordText
 import com.kintmin.presentation.extension.symbol
 import com.kintmin.presentation.extension.symbolFrom
-import com.kintmin.presentation.extension.termIn
 import com.kintmin.presentation.extension.text
 
 internal val ChordSample.Plain.text: ChordText
@@ -28,12 +26,13 @@ internal val LinkedChord.text: ChordText get() = move?.text ?: chord.kind.text
 /** 화음 기호를 붙인 용어. 기호가 없는 화음은 부르는 말에 이미 용어가 들어 있다. */
 internal val LinkedChord.term: String get() = chord.label.let { if (it.endsWith(text.term)) it else "$it, ${text.term}" }
 
-/** 용어에 화음 기호를 붙인다. */
-internal fun ChordSample.Plain.termIn(style: ChordStyle?): String = when (this) {
-    is ChordSample.Single -> listOfNotNull(chord.kind.termIn(style), chord.kind.symbolFrom(chord.root)).joinToString()
-    is ChordSample.Connected -> connection.text.term
-    is ChordSample.Linked -> progression.links.last().term
-}
+/** 화음 기호를 붙인 용어. */
+internal val ChordSample.Plain.term: String
+    get() = when (this) {
+        is ChordSample.Single -> listOfNotNull(chord.kind.text.term, chord.kind.symbolFrom(chord.root)).joinToString()
+        is ChordSample.Connected -> connection.text.term
+        is ChordSample.Linked -> progression.links.last().term
+    }
 
 /** 시작음까지 부르는 말. 정해진 기호가 없으면 용어로 부른다. 베이스가 근음이 아니면 빗금 뒤에 적는다. */
 internal val Chord.label: String

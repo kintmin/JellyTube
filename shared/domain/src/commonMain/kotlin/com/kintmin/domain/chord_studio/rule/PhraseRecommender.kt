@@ -109,8 +109,8 @@ private fun ChordSample.Varied.openingIn(placement: ChordPlacement?): List<Linke
 private fun ChordSample.Varied.twoFiveOne(): ChordPhrase? {
     val before = progression.allChords
     val second = before.last()
-    val halvesLeft = SLOTS_IN_PHRASE * HALVES_IN_SLOT - progression.links.sumOf { it.halves } % (SLOTS_IN_PHRASE * HALVES_IN_SLOT)
-    if (second.kind.quality != ChordQuality.MINOR || halvesLeft !in 2 * HALVES_IN_SLOT..3 * HALVES_IN_SLOT) return null
+    val slotsLeft = SLOTS_IN_PHRASE - progression.slotCount % SLOTS_IN_PHRASE
+    if (second.kind.quality != ChordQuality.MINOR || slotsLeft !in 2..3) return null
     val (dominant, first) = when (second.pitchClasses.size) {
         3 -> ChordKind.DOMINANT_7 to ChordKind.MAJOR
         4 -> ChordKind.DOMINANT_7 to ChordKind.MAJOR_7
@@ -120,7 +120,7 @@ private fun ChordSample.Varied.twoFiveOne(): ChordPhrase? {
     val home = progression.tonality ?: before.first().asHome.takeIf { before.size > 1 }
     if (home != null && (home.tonic.pitchClass == second.root.pitchClass || home.pitchClasses != key.pitchClasses)) return null
     return ChordPhrase(
-        links = listOf(LinkedChord(dominant, move = null), LinkedChord(first, move = null, halves = halvesLeft - HALVES_IN_SLOT)),
+        links = listOf(LinkedChord(dominant, move = null), LinkedChord(first, move = null, halves = (slotsLeft - 1) * HALVES_IN_SLOT)),
         goal = PhraseGoal.TWO_FIVE_ONE,
         // 가락을 이미 얹었으면 으뜸음을 옮기지 않는다. 옮기면 가락도 함께 다른 높이로 간다.
         tonality = key.takeIf { home == null && tune == null },

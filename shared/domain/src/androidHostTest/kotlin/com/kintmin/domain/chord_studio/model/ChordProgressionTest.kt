@@ -29,6 +29,14 @@ class ChordProgressionTest {
     }
 
     @Test
+    fun `시작하던 음으로 옮기면 화음의 이름까지 그대로다`() {
+        val aFlatMinor = Chord(PitchName(PitchLetter.A, accidental = -1), ChordKind.MINOR)
+        val progression = ChordProgression(ChordKind.MINOR) + LinkedChord(aFlatMinor, move = null)
+
+        assertEquals(progression, progression.startingOn(PitchName(PitchLetter.C)))
+    }
+
+    @Test
     fun `으뜸화음이 아닌 데서 시작하는 흐름을 옮기면 조도 화음과 같은 거리만큼 옮겨진다`() {
         val fromSecond = ChordProgression(Chord(PitchName(PitchLetter.D), ChordKind.MINOR_7))
             .copy(tonality = Tonality(PitchName(PitchLetter.C), Scale.IONIAN))

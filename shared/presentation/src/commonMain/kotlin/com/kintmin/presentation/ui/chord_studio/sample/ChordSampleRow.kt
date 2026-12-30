@@ -107,7 +107,7 @@ internal fun SampleTexts(name: String, term: String, detail: String, mark: Strin
 @Preview
 @Composable
 private fun SampleTextsPreview() {
-    JellyTubeTheme { SampleTexts(name = "포근하게 그리운", term = "장7화음, Cmaj7", detail = "재즈, 팝, 발라드", mark = "멜로디에 어울림") }
+    JellyTubeTheme { SampleTexts(name = "포근하게 그리운", term = "장7화음, Cmaj7", detail = "그리운, 포근한", mark = "멜로디에 어울림") }
 }
 
 @Preview
@@ -118,10 +118,10 @@ private fun ChordSampleRowPreview() {
             ChordSampleRow(
                 name = "포근하게 그리운",
                 term = "장7화음, Cmaj7",
-                detail = "인상주의, 재즈, 팝, 발라드, 소울",
+                detail = "그리운, 포근한, 몽환적인",
                 isSounding = false,
                 onClick = {},
-                actionText = "화음 보기",
+                actionText = "잇기",
                 onClickAction = {},
             )
             ChordSampleRow(
@@ -130,7 +130,7 @@ private fun ChordSampleRowPreview() {
                 detail = "스트라빈스키의 페트루시카(1911)에서 이름을 얻었습니다.",
                 isSounding = true,
                 onClick = {},
-                actionText = "화음 보기",
+                actionText = "잇기",
                 onClickAction = {},
                 mark = "멜로디에 어울림",
             )

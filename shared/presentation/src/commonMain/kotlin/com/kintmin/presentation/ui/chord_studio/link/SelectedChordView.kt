@@ -20,7 +20,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,7 +36,7 @@ import com.kintmin.presentation.extension.beatLabelOf
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
 
-/** 고른 화음에 하는 일. [lengthTick] 은 이 화음이 이어 울리는 길이고, 화음마다의 길이가 없는 방식으로 치면 null 이다. */
+/** 고른 화음에 하는 일. [beats] 는 이 화음이 이어 울리는 길이고, 화음마다의 길이가 없는 방식으로 치면 null 이다. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SelectedChordView(
@@ -63,12 +62,6 @@ internal fun SelectedChordView(
         }
         OutlinedButton(onClick = { sendIntent(ChordStudioIntent.OnRemoveLink) }, colors = JellyTubeButtonColors.removal()) {
             Text("빼기")
-        }
-        TextButton(
-            onClick = { sendIntent(ChordStudioIntent.OnClickShowChord(progression.sampleAt(index))) },
-            colors = JellyTubeButtonColors.text(),
-        ) {
-            Text("화음 보기")
         }
         if (beats != null) {
             StepRow(title = "길이") {

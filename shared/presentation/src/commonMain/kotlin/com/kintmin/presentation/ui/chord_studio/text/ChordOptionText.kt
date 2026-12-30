@@ -1,14 +1,14 @@
 package com.kintmin.presentation.ui.chord_studio.text
 
-import com.kintmin.domain.chord_studio.model.ChordDynamics
 import com.kintmin.domain.chord_studio.model.ChordEra
 import com.kintmin.domain.chord_studio.model.ChordEvidence
 import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordGenre
 import com.kintmin.domain.chord_studio.model.ChordStyle
 import com.kintmin.domain.chord_studio.model.ChordTempo
+import com.kintmin.domain.chord_studio.model.SoundDirection
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.BassMotion
-import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.LinkingUnit
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.ChoosingWay
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.StartingPoint
 
 internal val StartingPoint.label: String
@@ -17,22 +17,30 @@ internal val StartingPoint.label: String
         StartingPoint.CHORD -> "화음부터"
     }
 
-internal val LinkingUnit.label: String
+internal val ChoosingWay.label: String
     get() = when (this) {
-        LinkingUnit.CHORD -> "하나씩"
-        LinkingUnit.PHRASE -> "넷씩"
+        ChoosingWay.CHORD -> "하나씩 추천"
+        ChoosingWay.PHRASE -> "넷씩 추천"
+        ChoosingWay.DIRECT -> "직접 고르기"
+    }
+
+internal val SoundDirection?.label: String
+    get() = when (this) {
+        null -> "알아서"
+        SoundDirection.UP -> "위로"
+        SoundDirection.DOWN -> "아래로"
+    }
+
+internal val SoundDirection.noRoomText: String
+    get() = when (this) {
+        SoundDirection.UP -> "여기서 더 높일 수 있는 화음이 없습니다."
+        SoundDirection.DOWN -> "여기서 더 낮출 수 있는 화음이 없습니다."
     }
 
 internal val BassMotion.label: String
     get() = when (this) {
         BassMotion.ROOT -> "근음만"
         BassMotion.SMOOTH -> "부드럽게 잇기"
-    }
-
-internal val BassMotion.description: String
-    get() = when (this) {
-        BassMotion.ROOT -> "베이스가 화음마다 근음을 짚습니다."
-        BassMotion.SMOOTH -> "가운데 몇 군데에서 근음 대신 다른 음을 짚어, 베이스를 한 걸음씩 잇습니다."
     }
 
 internal val ChordFeeling?.label: String
@@ -66,19 +74,19 @@ internal val ChordStyle.label: String
         ChordGenre.SCREEN -> "영화 음악"
     }
 
-/** '긴장되는 낭만 화음' 처럼 고른 것을 이어 부르는 말. */
-internal fun chordsLabel(feeling: ChordFeeling?, style: ChordStyle?): String =
-    listOfNotNull(feeling?.label, style?.label, "화음").joinToString(" ")
+/** '긴장되는 화음' 처럼 느낌을 이어 부르는 말. */
+internal fun chordsLabel(feeling: ChordFeeling?): String = listOfNotNull(feeling?.label, "화음").joinToString(" ")
 
-/** [subject] 는 이 시대나 장르로 고른 것이다. */
-internal fun ChordStyle.descriptionOf(subject: String): String = when (this) {
-    ChordEra.BAROQUE -> "1600년에서 1750년 무렵에 생겨났거나 유행한 ${subject}입니다."
-    ChordEra.CLASSICAL -> "1750년에서 1820년 무렵에 생겨났거나 유행한 ${subject}입니다."
-    ChordEra.ROMANTIC -> "1820년에서 1900년 무렵에 생겨났거나 유행한 ${subject}입니다."
-    ChordEra.IMPRESSIONIST -> "1890년에서 1920년 무렵에 생겨났거나 유행한 ${subject}입니다."
-    ChordEra.MODERN -> "1900년 이후에 생겨났거나 유행한 ${subject}입니다."
-    is ChordGenre -> "이 장르에서 흔히 쓰는 ${subject}입니다."
-}
+/** 이 시대나 장르로 고른 변주가 어떤 것인지. */
+internal val ChordStyle.description: String
+    get() = when (this) {
+        ChordEra.BAROQUE -> "1600년에서 1750년 무렵에 생겨났거나 유행한 변주입니다."
+        ChordEra.CLASSICAL -> "1750년에서 1820년 무렵에 생겨났거나 유행한 변주입니다."
+        ChordEra.ROMANTIC -> "1820년에서 1900년 무렵에 생겨났거나 유행한 변주입니다."
+        ChordEra.IMPRESSIONIST -> "1890년에서 1920년 무렵에 생겨났거나 유행한 변주입니다."
+        ChordEra.MODERN -> "1900년 이후에 생겨났거나 유행한 변주입니다."
+        is ChordGenre -> "이 장르에서 흔히 쓰는 변주입니다."
+    }
 
 internal val ChordTempo.label: String
     get() = when (this) {
@@ -87,13 +95,6 @@ internal val ChordTempo.label: String
         ChordTempo.MODERATE -> "보통"
         ChordTempo.FAST -> "빠르게"
         ChordTempo.VERY_FAST -> "아주 빠르게"
-    }
-
-internal val ChordDynamics.label: String
-    get() = when (this) {
-        ChordDynamics.SOFT -> "여리게"
-        ChordDynamics.NORMAL -> "보통"
-        ChordDynamics.LOUD -> "세게"
     }
 
 internal val ChordEvidence.label: String

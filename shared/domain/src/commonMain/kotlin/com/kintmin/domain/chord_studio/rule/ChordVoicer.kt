@@ -2,6 +2,7 @@ package com.kintmin.domain.chord_studio.rule
 
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordVoicing
+import com.kintmin.domain.chord_studio.model.SoundDirection
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
@@ -14,13 +15,22 @@ internal val BASS_KEYS = 36..52
 private val INNER_KEYS = 47..76
 private val TOP_KEYS = 63..83
 
+/** 거듭 높이거나 낮춰도 갈 데가 남게, 높낮이를 고른 화음은 더 넓게 쓴다. */
+private val DIRECTED_TOP_KEYS = 57..90
+
 /** 맨 윗소리가 화음마다 향하는 건반. 오르내림이 있어야 이은 화음이 가락으로 들린다. */
 private val TOP_LINE = listOf(70, 74, 77, 72, 72, 78, 82, 70)
+
+/** 맨 윗소리가 [slot] 번째 칸에서 향하는 건반. */
+internal fun topGoalAt(slot: Int): Int = TOP_LINE[slot % TOP_LINE.size]
 
 /** 맨 윗소리와 속소리 사이에 비워 두는 반음 수. 더 붙으면 맨 윗소리가 가락으로 따로 들리지 않는다. */
 internal const val TOP_GAP = 3
 
 private const val PERFECT_FIFTH = 7
+
+/** 놓을 화음과 그 칸. */
+internal class ChordInSlot(val slot: Int, val chord: Chord, val direction: SoundDirection? = null)
 
 /** 화음 하나를 놓은 건반. [upper] 는 베이스를 뺀 나머지를 낮은 것부터 담는다. */
 internal class VoicedKeys(val bass: Int, upper: List<Int>) {
@@ -120,22 +130,62 @@ internal class ChordVoicer(private val voicing: ChordVoicing, val scale: Set<Int
         else -> 4
     }
 
-    /** 화음마다 놓일 칸을 함께 받는다. 한 칸을 나눠 쓰는 둘이 같은 데로 향해야, 화음을 끼우고 빼도 뒤 화음의 높이가 밀리지 않는다. */
-    fun place(chords: List<Pair<Int, Chord>>): List<VoicedKeys> = buildList {
-        chords.forEach { (slot, chord) ->
-            add(place(ChordTones(chord), after = lastOrNull(), topGoal = TOP_LINE[slot % TOP_LINE.size]))
+    /** 한 칸을 나눠 쓰는 둘이 같은 데로 향해야, 화음을 끼우고 빼도 뒤 화음의 높이가 밀리지 않는다. */
+    fun place(chords: List<ChordInSlot>): List<VoicedKeys> = buildList {
+        chords.forEach {
+            add(place(ChordTones(it.chord), after = lastOrNull(), topGoalAt(it.slot), it.direction))
         }
     }
 
-    fun place(chord: ChordTones, after: VoicedKeys?, topGoal: Int): VoicedKeys {
+    fun place(chord: ChordTones, after: VoicedKeys?, topGoal: Int, direction: SoundDirection? = null): VoicedKeys {
+        val directed = if (direction == null || after == null || melodyBottom != null) null else directed(chord, after, direction)
+        if (directed != null) return directed
         val bass = bassOf(chord, after)
         if (chord.shape != null) {
-            val ways = listOf(0, 1, 2).map { octave -> chord.shape.map { bass + it + octave * SEMITONES_PER_OCTAVE } - bass }
-                .filter { it.last() <= HIGHEST_KEY }
-            return VoicedKeys(bass, ways.clearOver(bass).minBy { topCost(it.last(), chord, after, topGoal) })
+            return VoicedKeys(bass, chord.shape.waysOver(bass).clearOver(bass).minBy { topCost(it.last(), chord, after, topGoal) })
         }
         if (melodyBottom != null) return VoicedKeys(bass, innerOf(chord, bass, top = null, after))
         return placeUnder(TOP_KEYS.filter { it in chord }.minBy { topCost(it, chord, after, topGoal) }, chord, after)
+    }
+
+    /**
+     * 소리를 [after] 보다 [direction] 쪽에 놓는다. 머물거나 한 걸음만 가면 되는 화음은 바뀐 음만 옮기고, 나머지는 맨 윗소리가 가장
+     * 가까운 음으로 간다. 그쪽에 놓을 데가 없으면 null 이다.
+     */
+    fun directed(chord: ChordTones, after: VoicedKeys, direction: SoundDirection): VoicedKeys? {
+        stepped(chord, after, direction)?.let { return it }
+        // 그쪽으로 가려고 멀리 뛰면 베이스만 튀어 들린다.
+        val bass = BASS_KEYS.firstOrNull {
+            it % SEMITONES_PER_OCTAVE == chord.bass && direction.leads(after.bass, it) && abs(it - after.bass) <= PERFECT_FIFTH
+        } ?: bassOf(chord, after)
+        val top = after.upper.last()
+        val ways = if (chord.shape == null) {
+            DIRECTED_TOP_KEYS.filter { it in chord }.sortedBy { abs(it - top) }.asSequence()
+                .filter { direction.leads(top, it) }
+                .map { innerOf(chord, bass, it, after) + it }
+                // 낮은 데는 자리가 모자라 속소리가 맨 윗소리를 넘어가기도 한다. 그러면 낮추려던 화음이 높아진다.
+                .filter { it.max() == it.last() }
+        } else {
+            chord.shape.waysOver(bass).sortedBy { abs(it.last() - top) }.asSequence().filter { direction.leads(top, it.last()) }
+        }
+        return ways.firstOrNull { isClear(bass, it) }?.let { VoicedKeys(bass, it) }
+    }
+
+    /** 베이스는 머물고 나머지도 머물거나 [direction] 쪽으로 한 걸음씩만 가면 되는 화음을 그렇게 놓은 것. 아니면 null 이다. */
+    private fun stepped(chord: ChordTones, after: VoicedKeys, direction: SoundDirection): VoicedKeys? {
+        if (chord.shape != null || after.bass % SEMITONES_PER_OCTAVE != chord.bass) return null
+        val (held, leaving) = after.upper.partition { it in chord }
+        val moved = leaving.map { key ->
+            (1..2).map { if (direction == SoundDirection.UP) key + it else key - it }.firstOrNull { it in chord } ?: return null
+        }
+        val upper = (held + moved).distinct().sorted()
+        val isWhole = spreadIntervalsOf(chord, upper.last()).all { interval -> upper.any { chord.intervalOf(it) == interval } }
+        val isMoved = moved.isNotEmpty() && upper.size == after.upper.size
+        return if (isMoved && isWhole && clashCost(upper, chord, listOf(after.bass) + upper) == 0.0 && isClear(after.bass, upper)) {
+            VoicedKeys(after.bass, upper)
+        } else {
+            null
+        }
     }
 
     /** 맨 윗소리를 [top] 에 둔 채 나머지를 놓는다. */
@@ -146,7 +196,9 @@ internal class ChordVoicer(private val voicing: ChordVoicing, val scale: Set<Int
 
     private fun bassOf(chord: ChordTones, after: VoicedKeys?): Int = BASS_KEYS
         .filter { it % SEMITONES_PER_OCTAVE == chord.bass }
-        .minBy { 0.1 * abs(it - bassGoal) + stepCost(after?.bass, it) }
+        .minBy { bassCost(it, after) }
+
+    private fun bassCost(key: Int, after: VoicedKeys?): Double = 0.1 * abs(key - bassGoal) + stepCost(after?.bass, key)
 
     /** 맨 위가 근음이면 거기서 끝난 것처럼 들려 다음 화음으로 이어지지 않는다. */
     private fun topCost(key: Int, chord: ChordTones, after: VoicedKeys?, goal: Int): Double {
@@ -158,19 +210,24 @@ internal class ChordVoicer(private val voicing: ChordVoicing, val scale: Set<Int
     private fun innerOf(chord: ChordTones, bass: Int, top: Int?, after: VoicedKeys?): List<Int> {
         val ceiling = top?.minus(TOP_GAP) ?: ceiling
         fun placeCost(way: List<Int>): Double {
-            val keys = listOf(bass) + way + listOfNotNull(top)
-            val semitones = if (voicing == ChordVoicing.CLUSTER) 0 else way.zipWithNext().count { (low, high) -> high - low == 1 }
-            // 짧은 9도는 어느 화음에서나 부딪친다. 그 음정으로 된 화음에서만 그대로 둔다.
-            val minorNinths = if (1 in chord.intervals) 0 else keys.sumOf { low -> keys.count { it - low == SEMITONES_PER_OCTAVE + 1 } }
+            val clash = clashCost(way, chord, keys = listOf(bass) + way + listOfNotNull(top))
             val hole = if (top == null) 0 else (top - way.last() - PERFECT_FIFTH).coerceAtLeast(0)
             val travel = after?.upper?.distanceTo(way + listOfNotNull(top)) ?: 0.0
-            val disguise = if (chord.lookalikes.any { it.hasShapeIn(keys) }) 9.0 else 0.0
-            return ceilingCost(way.last(), ceiling) + 2.5 * semitones + 3.0 * minorNinths + 0.5 * hole + 0.22 * travel + disguise
+            return ceilingCost(way.last(), ceiling) + clash + 0.5 * hole + 0.22 * travel
         }
 
         val stacks = stacksOf(chord).filter { it.first() > bass && isClear(bass, it) }
         if (stacks.isNotEmpty()) return stacks.minBy { placeCost(it) + stackCost(it, chord) }
         return spreadsOf(chord, bass, top).clearOver(bass).minBy { placeCost(it) + spreadCost(it) }
+    }
+
+    /** [way] 의 음이 반음으로 붙거나, 모두 놓은 [keys] 에 짧은 9도가 있거나 다른 화음의 모양이 될 때의 비용. */
+    private fun clashCost(way: List<Int>, chord: ChordTones, keys: List<Int>): Double {
+        val semitones = if (voicing == ChordVoicing.CLUSTER) 0 else way.zipWithNext().count { (low, high) -> high - low == 1 }
+        // 짧은 9도는 어느 화음에서나 부딪친다. 그 음정으로 된 화음에서만 그대로 둔다.
+        val minorNinths = if (1 in chord.intervals) 0 else keys.sumOf { low -> keys.count { it - low == SEMITONES_PER_OCTAVE + 1 } }
+        val disguise = if (chord.lookalikes.any { it.hasShapeIn(keys) }) 9.0 else 0.0
+        return 2.5 * semitones + 3.0 * minorNinths + disguise
     }
 
     /** 화음의 음을 저마다 울릴 수 있는 모든 자리에 놓아 본 것. */
@@ -241,6 +298,10 @@ private fun ceilingCost(key: Int, ceiling: Int): Double = 8.0 * (key - ceiling).
 
 internal fun isClear(bass: Int, upper: List<Int>): Boolean =
     (listOf(bass) + upper).zipWithNext().none { (low, high) -> isMuddy(low, high) }
+
+/** 이 모양을 [bass] 위 어느 옥타브에 띄울 수 있는지. */
+private fun List<Int>.waysOver(bass: Int): List<List<Int>> =
+    listOf(0, 1, 2).map { octave -> map { bass + it + octave * SEMITONES_PER_OCTAVE } - bass }.filter { it.last() <= HIGHEST_KEY }
 
 /** 뭉개지지 않는 자리만. 그런 자리가 없으면 있는 것이라도 쓴다. */
 private fun List<List<Int>>.clearOver(bass: Int): List<List<Int>> = filter { isClear(bass, it) }.ifEmpty { this }

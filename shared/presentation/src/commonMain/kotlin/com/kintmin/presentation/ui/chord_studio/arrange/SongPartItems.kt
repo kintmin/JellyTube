@@ -20,7 +20,7 @@ internal fun LazyListScope.songPartItems(
     item(key = "header") {
         SamplesHeader(
             title = "곡의 구간",
-            description = "${score.barsIn(score.chordSections.last().endTick)}마디입니다. 누르면 거기서부터 들려줍니다.",
+            description = "${score.barsIn(score.chordSections.last().endTick)}마디입니다.",
             showDivider = hasOptionsAbove,
         )
     }

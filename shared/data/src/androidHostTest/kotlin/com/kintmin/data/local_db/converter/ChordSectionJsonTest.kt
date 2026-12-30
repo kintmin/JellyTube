@@ -19,11 +19,13 @@ import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.chord_studio.model.OpeningBar
 import com.kintmin.domain.chord_studio.model.ScaleChange
 import com.kintmin.domain.chord_studio.model.SongTheme
+import com.kintmin.domain.chord_studio.model.SoundDirection
 import com.kintmin.domain.chord_studio.model.Tune
 import com.kintmin.domain.chord_studio.model.TuneContour
 import com.kintmin.domain.chord_studio.model.TuneForm
 import com.kintmin.domain.chord_studio.model.TuneOrnament
 import com.kintmin.domain.chord_studio.model.TuneRhythm
+import com.kintmin.domain.chord_studio.rule.progressionOf
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
@@ -37,7 +39,9 @@ import com.kintmin.musictheory.PitchName
 import com.kintmin.musictheory.Scale
 import com.kintmin.musictheory.Tonality
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ChordSectionJsonTest {
@@ -52,11 +56,11 @@ class ChordSectionJsonTest {
                         move = null,
                         halves = 3,
                     ),
-                    LinkedChord(Chord(PitchName(PitchLetter.B), ChordKind.DOMINANT_13), ChordMove.MINOR_TWO_FIVE, halves = 1),
+                    LinkedChord(Chord(PitchName(PitchLetter.B), ChordKind.DOMINANT_13), move = null, halves = 1),
                 ),
                 preceding = listOf(Chord(PitchName(PitchLetter.E, accidental = -1), ChordKind.QUARTAL)),
                 tonality = Tonality(PitchName(PitchLetter.E), Scale.DORIAN),
-                returns = setOf(1),
+                returns = setOf(2),
             ),
             variation = ChordVariation(
                 change = ScaleChange(Scale.WHOLE_TONE),
@@ -120,10 +124,35 @@ class ChordSectionJsonTest {
 
     @Test
     fun `곡에 붙인 화음의 흐름을 그대로 되읽는다`() {
-        val sections = listOf(full, plain, plain.copy(song = plain.song.copy(variation = ChordVariation())))
+        val changed = full.song.progression.run { copy(links = links.map { it.copy(direction = SoundDirection.UP, stretch = -1) }, returns = setOf(2, 3)) }
+        val sections = listOf(full, plain, plain.copy(song = plain.song.copy(variation = ChordVariation(), progression = changed)))
         val score = MelodyScore(layers = List(2) { MelodyNoteLayer(MelodyInstrument.LEAD) }, chordSections = sections)
 
         assertEquals(score, MelodyScoreJson.decode(MelodyScoreJson.encode(score)))
+    }
+
+    /** 2.3.0 은 돌아가는 자리를 칸으로 읽는다. */
+    @Test
+    fun `칸의 가운데에서 돌아가면 옛 앱이 읽을 칸을 함께 적는다`() {
+        val returning = plain.copy(song = plain.song.copy(progression = plain.song.progression.copy(returns = setOf(3))))
+
+        val encoded = MelodyScoreJson.encode(MelodyScore(layers = emptyList(), chordSections = listOf(returning)))
+
+        assertTrue(encoded, "\"returns\":[2]" in encoded)
+    }
+
+    @Test
+    fun `이어 온 길의 이름은 저장하지 않고 읽을 때 화음에서 다시 찾는다`() {
+        val progression = progressionOf(
+            listOf(PitchLetter.D to ChordKind.MINOR_7, PitchLetter.G to ChordKind.DOMINANT_7).map { (root, kind) -> Chord(PitchName(root), kind) },
+        )
+        val score = MelodyScore(layers = emptyList(), chordSections = listOf(plain.copy(song = plain.song.copy(progression = progression))))
+
+        val encoded = MelodyScoreJson.encode(score)
+
+        assertEquals(ChordMove.TWO_FIVE, progression.links.last().move)
+        assertFalse(ChordMove.entries.any { "\"${it.name}\"" in encoded })
+        assertEquals(score, MelodyScoreJson.decode(encoded))
     }
 
     private fun stored(theme: String) = """{"version":2,"bpm":120,"layers":[],"chords":[{
@@ -166,16 +195,6 @@ class ChordSectionJsonTest {
             QUARTAL SO_WHAT QUINTAL POWER TRITONE_POWER WHOLE_TONE_CLUSTER PENTATONIC_CLUSTER DIATONIC_CLUSTER SPREAD_CLUSTER
             SEMITONE_CLUSTER EIGHT_NOTE_CLUSTER CHAOS POLYCHORD PETRUSHKA ELEKTRA AUGURS BRIDGE WHOLE_TONE WHOLE_TONE_ALL TRISTAN
             MYSTIC FARBEN VIENNESE_TRICHORD DREAM OVERTONE""",
-        ChordMove.entries to """
-            MINOR_PLAGAL_RETURN AUTHENTIC_CADENCE MINOR_AUTHENTIC_CADENCE TRITONE_SUBSTITUTION LEADING_TONE_TO_MAJOR
-            LEADING_TONE_TO_MINOR AUGMENTED_RESOLUTION AUGMENTED_SIXTH_RESOLUTION TRISTAN_PROGRESSION SUSPENSION_RESOLUTION
-            DOMINANT_SUSPENSION_RESOLUTION SUSPENDED_CADENCE SUSPENDED_NINTH_CADENCE RETURN DOMINANT DOMINANT_SEVENTH SUBDOMINANT
-            SUPERTONIC SUPERTONIC_NINTH RELATIVE_MINOR MEDIANT BORROWED_SUBDOMINANT PARALLEL_MINOR LYDIAN_SUPERTONIC
-            MIXOLYDIAN_DOMINANT FLAT_SEVENTH BLUES_SUBDOMINANT CHROMATIC_SUBMEDIANT CHROMATIC_MEDIANT HEXATONIC_POLE_OF_MAJOR
-            TRITONE_SHIFT RELATIVE_MAJOR PICARDY_THIRD SUBMEDIANT_OF_MINOR SUBMEDIANT_SEVENTH_OF_MINOR SUBDOMINANT_OF_MINOR
-            MINOR_DOMINANT SUBTONIC SUPERTONIC_OF_MINOR DORIAN_SUBDOMINANT DORIAN_NINTH NEAPOLITAN TARNHELM HEXATONIC_POLE_OF_MINOR
-            DECEPTIVE_CADENCE MINOR_DECEPTIVE_CADENCE DOMINANT_CYCLE BLUES_FIVE_TO_FOUR TWO_FIVE MINOR_TWO_FIVE HOME_DOMINANT
-            AUGMENTED_TO_MINOR NEAREST_MAJOR NEAREST_MINOR PLANING_UP PLANING_DOWN TWELVE_TONE""",
         PitchLetter.entries to "C D E F G A B",
         Scale.entries to """
             IONIAN DORIAN PHRYGIAN LYDIAN MIXOLYDIAN AEOLIAN LOCRIAN HARMONIC_MINOR MELODIC_MINOR PENTATONIC BLUES WHOLE_TONE OCTATONIC""",
@@ -194,6 +213,7 @@ class ChordSectionJsonTest {
             TWELVE_TONE_ROW TOTAL_SERIALISM ALEATORIC STOCHASTIC CELLULAR_AUTOMATON AMBIENT HARMONIC_SERIES QUARTER_TONES
             TINTINNABULI""",
         ChordTempo.entries to "SLOW RELAXED MODERATE FAST VERY_FAST",
+        SoundDirection.entries to "UP DOWN",
         ChordDynamics.entries to "SOFT NORMAL LOUD",
         TuneRhythm.entries to "LONG SIGH TALK BOUNCE PUSH RUN FANFARE SPARSE SNEAK DOTTED",
         TuneContour.entries to "ARCH FALL RISE WAVE STAY SOAR",

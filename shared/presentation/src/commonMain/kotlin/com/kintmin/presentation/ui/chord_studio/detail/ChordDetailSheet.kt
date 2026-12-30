@@ -18,7 +18,6 @@ import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
-import com.kintmin.domain.chord_studio.model.ChordStyle
 import com.kintmin.domain.chord_studio.rule.pitchesIn
 import com.kintmin.domain.chord_studio.rule.recommendNextChords
 import com.kintmin.musictheory.Chord
@@ -32,14 +31,13 @@ import com.kintmin.presentation.component.core.keepScrollInsideSheet
 import com.kintmin.presentation.extension.text
 import com.kintmin.presentation.ui.chord_studio.ListenButton
 import com.kintmin.presentation.ui.chord_studio.text.progression
-import com.kintmin.presentation.ui.chord_studio.text.termIn
+import com.kintmin.presentation.ui.chord_studio.text.term
 import com.kintmin.presentation.ui.chord_studio.text.text
 
 /** [chords] 는 차례로 울릴 화음들의 건반이다. [placement] 이 있으면 거기에 붙일 수 있다. */
 @Composable
 internal fun ChordDetailSheet(
     sample: ChordSample.Plain,
-    style: ChordStyle?,
     chords: List<List<Pitch>>,
     pressed: List<Pitch>,
     isSounding: Boolean,
@@ -53,7 +51,6 @@ internal fun ChordDetailSheet(
         ChordDetailView(
             modifier = Modifier.weight(1f, fill = false).keepScrollInsideSheet().verticalScroll(rememberScrollState()),
             sample = sample,
-            style = style,
             chords = chords,
             pressed = pressed,
             isSounding = isSounding,
@@ -70,7 +67,6 @@ internal fun ChordDetailSheet(
 @Composable
 internal fun ChordDetailView(
     sample: ChordSample.Plain,
-    style: ChordStyle?,
     chords: List<List<Pitch>>,
     pressed: List<Pitch>,
     isSounding: Boolean,
@@ -86,7 +82,7 @@ internal fun ChordDetailView(
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = text.name, style = MaterialTheme.typography.titleLarge)
                 Text(
-                    text = sample.termIn(style),
+                    text = sample.term,
                     style = MaterialTheme.typography.bodyMedium,
                     color = JellyTubeTheme.colors.contentMuted,
                 )
@@ -140,7 +136,7 @@ private fun ChordDetailViewPreview() {
     val sample = ChordSample.Single(ChordKind.DIMINISHED_7)
     val chords = sample.pitchesIn(placement = null)
     JellyTubeTheme {
-        ChordDetailView(sample, style = null, chords = chords, pressed = chords.first(), isSounding = false, onClickPlay = {})
+        ChordDetailView(sample, chords = chords, pressed = chords.first(), isSounding = false, onClickPlay = {})
     }
 }
 
@@ -150,7 +146,7 @@ private fun ChordDetailViewConnectedPreview() {
     val sample = ChordSample.Connected(ChordConnection.NEO_RIEMANNIAN)
     val chords = sample.pitchesIn(placement = null)
     JellyTubeTheme {
-        ChordDetailView(sample, style = null, chords = chords, pressed = chords[1], isSounding = true, onClickPlay = {})
+        ChordDetailView(sample, chords = chords, pressed = chords[1], isSounding = true, onClickPlay = {})
     }
 }
 
@@ -161,6 +157,6 @@ private fun ChordDetailViewLinkedPreview() {
     val sample = (start + recommendNextChords(start).first()).sampleAt(1)
     val chords = sample.pitchesIn(placement = null)
     JellyTubeTheme {
-        ChordDetailView(sample, style = null, chords = chords, pressed = chords.last(), isSounding = false, onClickPlay = {})
+        ChordDetailView(sample, chords = chords, pressed = chords.last(), isSounding = false, onClickPlay = {})
     }
 }

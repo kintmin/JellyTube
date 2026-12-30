@@ -1,14 +1,19 @@
 package com.kintmin.domain.chord_studio.rule
 
 import com.kintmin.domain.chord_studio.model.ChordBassLine
+import com.kintmin.domain.chord_studio.model.ChordCue
 import com.kintmin.domain.chord_studio.model.ChordDynamics
+import com.kintmin.domain.chord_studio.model.ChordPart
 import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordRole
 import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.model.ChordSection
+import com.kintmin.domain.chord_studio.model.ChordSetting
 import com.kintmin.domain.chord_studio.model.ChordSubstitution
 import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.ChordVoicing
+import com.kintmin.domain.chord_studio.model.EditedNotes
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
@@ -53,8 +58,8 @@ class EditedNotesTest {
         "끼우기" to changing { splitting(4)?.replacing(5, chords[0]) },
         "빼기" to changing { removing(1) },
         "옮기기" to changing { moving(2, 0) },
-        "줄이기" to changing { lengthening(2, halves = -1) },
-        "뒤로 늘리기" to changing { lengthening(links.lastIndex, halves = 1) },
+        "줄이기" to changing { lengthening(2, halves = -1, keepsRest = true) },
+        "뒤로 늘리기" to changing { lengthening(links.lastIndex, halves = 1, keepsRest = true) },
         "시작음" to changing { startingOn(PitchName(PitchLetter.F)) },
         "여리게" to { it.copy(variation = it.variation.copy(dynamics = ChordDynamics.SOFT)) },
         "세게" to { it.copy(variation = it.variation.copy(dynamics = ChordDynamics.LOUD)) },
@@ -105,6 +110,53 @@ class EditedNotesTest {
         place(performChords(fourChords, ChordPattern.BLOCK, MelodyInstrument.LEAD, placement = this)).performance.score
     }
 
+    /** 2.3.0 이 C, F, G 를 붙인 그대로. 두 칸짜리 F 를 칸마다 따로 놓고 두 번 쳤다. */
+    private val pastedBy230: MelodyScore = run {
+        fun strikes(vararg chords: List<Int>) =
+            chords.flatMapIndexed { index, keys -> keys.map { MelodyNote(index * 2 * BEAT, 2 * BEAT - RELEASE, it, STRONG) } }
+        val progression = progressionOf(listOf(PitchLetter.C, PitchLetter.F, PitchLetter.G).map { chordOf(it, ChordKind.MAJOR) })
+            .run { copy(links = links.mapIndexed { index, link -> if (index == 1) link.copy(halves = 4) else link }) }
+        MelodyScore(
+            layers = listOf(
+                MelodyNoteLayer(
+                    MelodyInstrument.LEAD,
+                    strikes(listOf(55, 60, 64, 67), listOf(57, 60, 65, 72), listOf(57, 60, 65, 77), listOf(59, 62, 67, 74)),
+                ),
+                MelodyNoteLayer(MelodyInstrument.BASS, strikes(listOf(48), listOf(41), listOf(41), listOf(43))),
+            ),
+            chordSections = listOf(
+                ChordSection(
+                    song = ChordSample.Varied(progression, ChordVariation()),
+                    setting = ChordSetting(beatsPerBar = 4, holdTick = 2 * BEAT, melodyBottom = null),
+                    cues = listOf(ChordCue(0, 0), ChordCue(2 * BEAT, 1), ChordCue(4 * BEAT, 1), ChordCue(6 * BEAT, 2)),
+                    lengthTick = 8 * BEAT,
+                    parts = listOf(ChordRole.CHORDS, ChordRole.BASS).mapIndexed { index, role -> ChordPart(role, index, startTick = 0) },
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun `배포된 앱이 칸마다 다시 친 긴 화음은 손으로 고친 것이 아니고, 다른 화음을 바꾸면 한 번 울려 이어진다`() {
+        assertEquals(setOf(emptyList<EditedNotes>()), pastedBy230.reopening(pastedBy230.chordSections.single()).edits.values.toSet())
+
+        val changed = pastedBy230.redoingLast(replacing(2, chordOf(PitchLetter.A, ChordKind.MINOR)))
+        accompaniment.forEach { role ->
+            val long = changed.lastNotesOf(role).filter { it.startTick in 2 * BEAT until 6 * BEAT }
+
+            assertEquals("$role", setOf(2 * BEAT to 4 * BEAT - RELEASE), long.map { it.startTick to it.lengthTick }.toSet())
+        }
+    }
+
+    @Test
+    fun `배포된 앱이 붙인 뒤에 손으로 고친 음표는 그대로 지킨다`() {
+        val edited = pastedBy230.editing(listOf(ChordRole.CHORDS)) { index, note -> if (index == 0) note.copy(midi = note.midi + 1) else note }
+        val changed = edited.redoingLast(replacing(2, chordOf(PitchLetter.A, ChordKind.MINOR)))
+
+        assertNotEquals(pastedBy230.notesAt(0, ChordRole.CHORDS), edited.notesAt(0, ChordRole.CHORDS))
+        assertEquals(edited.notesAt(0, ChordRole.CHORDS), changed.notesAt(0, ChordRole.CHORDS))
+    }
+
     private val MelodyScore.lastChordStart: Int get() = chordSections.last().run { startTick + cues.last().startTick }
 
     private val List<MelodyNote>.pitchClasses: Set<Int> get() = map { it.midi % 12 }.toSet()
@@ -123,7 +175,7 @@ class EditedNotesTest {
     }
 
     @Test
-    fun `화음을 바꾼 뒤에 다른 데를 더 고치고 되돌려도, 저마다 마지막으로 고친 그대로다`() = ChordPattern.FAITHFUL.forEach { pattern ->
+    fun `화음을 바꾼 뒤에 다른 데를 더 고치고 되돌려도, 저마다 마지막으로 고친 그대로다`() = FAITHFUL_PATTERNS.forEach { pattern ->
         val song = pasted(sampleOf(pattern), hasTune = true).touchedUp()
         val section = song.chordSections.last()
         val changed = song.redoingLast(changes.getValue("바꾸기"))
@@ -174,7 +226,7 @@ class EditedNotesTest {
     }
 
     @Test
-    fun `색만 바꾼 화음도 반주를 고친 데에서 달라진 음이 들린다`() = ChordPattern.FAITHFUL.forEach { pattern ->
+    fun `색만 바꾼 화음도 반주를 고친 데에서 달라진 음이 들린다`() = FAITHFUL_PATTERNS.forEach { pattern ->
         val song = pasted(fourChords.copy(variation = ChordVariation(pattern = pattern)), hasTune = false).shortened()
 
         listOf(ChordKind.MINOR, ChordKind.MAJOR_7, ChordKind.DOMINANT_7, ChordKind.SUS_4).map { Chord(cMajor.root, it) }.forEach { chord ->
@@ -184,7 +236,7 @@ class EditedNotesTest {
     }
 
     @Test
-    fun `3도를 덜어 내고 근음과 5도만 남긴 반주는 어떤 화음으로 바꿔도 근음과 5도만 친다`() = ChordPattern.FAITHFUL.forEach { pattern ->
+    fun `3도를 덜어 내고 근음과 5도만 남긴 반주는 어떤 화음으로 바꿔도 근음과 5도만 친다`() = FAITHFUL_PATTERNS.forEach { pattern ->
         val song = pasted(fourChords.copy(variation = ChordVariation(pattern = pattern)), hasTune = false)
             .editing(listOf(ChordRole.CHORDS)) { _, note -> note.takeIf { it.midi % 12 in setOf(0, 7) } }
 
