@@ -166,6 +166,16 @@ class BlockSynthTest {
     }
 
     @Test
+    fun `베이스의 긴 음은 그 위의 화음이 빈틈없이 바뀌어 소리 수가 모자라도 끊기지 않는다`() {
+        val long = MelodyNote(0, TICKS_PER_BEAT * 3, 33)
+        // 음이 묶음의 가운데에서 바뀌는 길이다
+        val chords = List(4) { chord -> List(BlockSynth.VOICE_COUNT - 1) { MelodyNote(chord * 101, 101, 45 + it) } }.flatten()
+
+        val alone = BASS_GUITAR.render(listOf(long), 2.5).size(2.0, 2.5)
+        assertEquals(alone, BASS_GUITAR.render(chords + long, 2.5).size(2.0, 2.5), alone * 0.01)
+    }
+
+    @Test
     fun `드럼은 음의 길이가 달라도 같은 소리다`() = listOf(KICK, SNARE).forEach { midi ->
         val (short, long) = listOf(TICKS_PER_BEAT / 8, TICKS_PER_BEAT * 2).map { ACOUSTIC_DRUMS.render(listOf(MelodyNote(0, it, midi)), 1.4) }
 

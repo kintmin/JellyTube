@@ -104,7 +104,7 @@ internal class BlockSynth(
     }
 
     private fun start(pitch: Double, velocity: Int, seed: Int, start: Long, release: Long): Int {
-        val i = freeVoice()
+        val i = freeVoice(start)
         voices[i].start(pitch, velocity / MelodyNote.MAX_VELOCITY.toDouble(), seed)
         starts[i] = start
         releases[i] = release
@@ -139,15 +139,17 @@ internal class BlockSynth(
         voices[i].addTo(half, full, from, cut)
     }
 
-    /** 빈 자리가 없으면 놓은 음부터, 그중에서도 먼저 시작한 음부터 끊는다. */
-    private fun freeVoice(): Int = voices.indices.firstOrNull { !voices[it].isActive }
-        ?: voices.indices.minWith(compareBy({ releases[it] > clock }, { starts[it] }))
+    /** 빈 자리가 없으면 [start] 까지 놓은 음부터, 그중에서도 먼저 시작한 음부터 끊는다. */
+    private fun freeVoice(start: Long): Int = voices.indices.firstOrNull { !voices[it].isActive }
+        ?: voices.indices.minWith(compareBy({ releases[it] > start }, { starts[it] }))
 
     companion object {
         /** 절반의 표본율로 센다. */
         const val BLOCK = 64
         private const val READY_FRAMES = BLOCK * 2
-        private const val VOICE_COUNT = 8
+
+        /** 화음 만들기가 치는 화음을 베이스의 여운까지 겹쳐도 모자라지 않는 수다. */
+        const val VOICE_COUNT = 24
 
         /** 녹음에 맞춘 값들을 이 씨앗의 소리로 들어 보고 골랐다. */
         private const val FIRST_SEED = 11
