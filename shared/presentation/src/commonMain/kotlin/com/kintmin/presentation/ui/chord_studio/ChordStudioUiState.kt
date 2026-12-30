@@ -73,8 +73,7 @@ data class ChordStudioUiState(
     val feeling: ChordFeeling? = null,
     val style: ChordStyle? = null,
     val pattern: ChordPattern = ChordPattern.BLOCK,
-    /** 부드러운 소리는 배음이 적어 화음끼리의 차이가 작게 들린다. */
-    val instrument: MelodyInstrument = MelodyInstrument.LEAD,
+    val instrument: MelodyInstrument = MelodyInstrument.PIANO,
     val sounding: Sounding? = null,
     val openedSample: ChordSample.Plain? = null,
     /** 테마마다 바꿔 들은 곡. 아직 바꿔 듣지 않은 테마는 들어 있지 않다. */
