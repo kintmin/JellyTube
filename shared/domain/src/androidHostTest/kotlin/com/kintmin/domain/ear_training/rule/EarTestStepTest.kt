@@ -4,6 +4,7 @@ import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.EarTestSound
 import com.kintmin.domain.ear_training.model.EarTestStep
+import com.kintmin.domain.ear_training.model.MelodyVariation
 import com.kintmin.domain.ear_training.model.PitchTest
 import com.kintmin.domain.ear_training.model.RhythmTest
 import com.kintmin.domain.ear_training.model.Tonality
@@ -75,7 +76,7 @@ class EarTestStepTest {
 
     @Test
     fun `두 멜로디 사이의 쉼에서는 아무것도 울린다고 알리지 않는다`() {
-        val question = nextMelodyVariationQuestion(EarTestLevel.BEGINNER, previous = null, random)
+        val question = nextMelodyVariationQuestion(listOf(setOf(MelodyVariation.MOVED)), previous = null, random)
         val sound = question.soundOf(EarTestPart.WHOLE)
         val firstEnd = sound.pitched.take(question.motif.steps.size).maxOf { it.endTick }
 

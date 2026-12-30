@@ -1,7 +1,5 @@
 package com.kintmin.presentation.ui.ear_training.common.question
 
-import com.kintmin.domain.ear_training.rule.BASS_LINE_LENGTH
-import com.kintmin.domain.ear_training.rule.PROGRESSION_LENGTH
 import com.kintmin.presentation.ui.ear_training.bass_line_test.statusDescription
 import com.kintmin.presentation.ui.ear_training.bass_line_test.statusTitle
 import com.kintmin.presentation.ui.ear_training.bass_line_test.steps
@@ -12,7 +10,7 @@ import com.kintmin.presentation.ui.ear_training.melody_dictation_test.statusTitl
 import com.kintmin.presentation.ui.ear_training.pitch_test.statusDescription
 import com.kintmin.presentation.ui.ear_training.pitch_test.statusTitle
 import com.kintmin.presentation.ui.ear_training.pitch_test.steps
-import com.kintmin.presentation.ui.ear_training.progression_test.statusDescription
+import com.kintmin.presentation.ui.ear_training.progression_test.statusDescriptionOf
 import com.kintmin.presentation.ui.ear_training.progression_test.statusTitle
 import com.kintmin.presentation.ui.ear_training.progression_test.steps
 import com.kintmin.presentation.ui.ear_training.rhythm_test.statusDescription
@@ -32,22 +30,8 @@ internal val AskedQuestion.statusTitle: String
 internal fun AskedQuestion.statusDescriptionOf(task: String, isSpoken: Boolean): String = when (this) {
     is AskedQuestion.Choice -> if (state.phase == Phase.READY) task else state.statusDescriptionOf(isSpoken)
     is AskedQuestion.Pitch -> state.statusDescription
-    is AskedQuestion.BassLine -> if (state.phase == Phase.GRADED && !state.isCorrect) {
-        "${BASS_LINE_LENGTH}개 중 ${state.hitCount}개를 맞혔습니다.\n" +
-            "고른 음을 먼저, 정답을 나중에 들려줍니다. 건반을 눌러 소리를 견줘 보세요."
-    } else {
-        state.statusDescription
-    }
-
-    is AskedQuestion.Progression -> when {
-        state.phase == Phase.READY -> task
-        state.phase == Phase.GRADED && !state.isCorrect ->
-            "${PROGRESSION_LENGTH}개 중 ${state.hitCount}개를 맞혔습니다.\n" +
-                "고른 화음을 먼저, 정답을 나중에 들려줍니다. 화음을 눌러 소리를 견줘 보세요."
-
-        else -> state.statusDescription
-    }
-
+    is AskedQuestion.BassLine -> state.statusDescription
+    is AskedQuestion.Progression -> state.statusDescriptionOf(task)
     is AskedQuestion.Rhythm -> state.statusDescription
     is AskedQuestion.Dictation -> state.statusDescription
 }

@@ -16,8 +16,6 @@ class SoundingCellsTest {
         override val canProceed = false
         override val leadInTonality: Tonality? = null
         override val parts = emptyList<EarTestPart>()
-        override val gradedCount = 0
-        override val correctCount = 0
     }
 
     private fun cellsIn(phase: Phase, level: EarTestLevel): List<IntRange?> =

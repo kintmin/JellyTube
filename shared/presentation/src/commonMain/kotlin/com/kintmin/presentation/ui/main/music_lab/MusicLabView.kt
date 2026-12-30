@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Hearing
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.SportsEsports
@@ -44,7 +43,6 @@ fun MusicLabView(
     navigateToArcadeRun: () -> Unit,
     navigateToTraining: () -> Unit,
     navigateToAbsolutePitch: () -> Unit,
-    navigateToEarTraining: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel = koinViewModel<MusicLabViewModel>()
@@ -58,7 +56,6 @@ fun MusicLabView(
         navigateToArcadeRun = navigateToArcadeRun,
         navigateToTraining = navigateToTraining,
         navigateToAbsolutePitch = navigateToAbsolutePitch,
-        navigateToEarTraining = navigateToEarTraining,
     )
 }
 
@@ -70,7 +67,6 @@ fun MusicLabView(
     navigateToArcadeRun: () -> Unit,
     navigateToTraining: () -> Unit,
     navigateToAbsolutePitch: () -> Unit,
-    navigateToEarTraining: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val contentModifier = modifier
@@ -114,14 +110,6 @@ fun MusicLabView(
             onClick = navigateToAbsolutePitch,
             trailing = { ActionRowNavigateIcon(contentDescription = null) },
         )
-        EntryCard(
-            modifier = Modifier.fillMaxWidth(),
-            icon = Icons.Rounded.Hearing,
-            title = "자유 연습",
-            description = "원하는 것만 골라 풀어 봅니다",
-            onClick = navigateToEarTraining,
-            trailing = { ActionRowNavigateIcon(contentDescription = null) },
-        )
     }
     if (isLandscapeWindow()) {
         Row(modifier = contentModifier, horizontalArrangement = Arrangement.spacedBy(CARD_GAP)) {
@@ -147,7 +135,6 @@ private fun MusicLabViewPreview() {
             navigateToArcadeRun = {},
             navigateToTraining = {},
             navigateToAbsolutePitch = {},
-            navigateToEarTraining = {},
         )
     }
 }

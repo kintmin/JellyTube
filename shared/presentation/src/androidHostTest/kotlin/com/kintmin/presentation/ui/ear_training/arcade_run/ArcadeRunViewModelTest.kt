@@ -166,10 +166,11 @@ class ArcadeRunViewModelTest {
     @Test
     fun `음을 묻는 문제는 으뜸음의 높이가 그대로여도 매번 으뜸음부터 들려준다`() = runTest(dispatcher) {
         val viewModel = viewModel(ArcadeGame.PITCH)
-        val steps = mutableMapOf<ArcadeQuestion, Set<EarTestStep?>>()
+        val steps = mutableMapOf<Int, Set<EarTestStep?>>()
         backgroundScope.launch {
             viewModel.uiState.collect { state ->
-                if (state.phase == Phase.ASKING) steps[state.question] = steps[state.question].orEmpty() + state.sounding?.step
+                val number = state.run.answeredCount
+                if (state.phase == Phase.ASKING) steps[number] = steps[number].orEmpty() + state.sounding?.step
             }
         }
         listenThrough()

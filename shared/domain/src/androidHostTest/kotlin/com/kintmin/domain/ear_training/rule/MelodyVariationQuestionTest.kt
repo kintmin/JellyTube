@@ -1,7 +1,8 @@
 package com.kintmin.domain.ear_training.rule
 
-import com.kintmin.domain.ear_training.model.EarTestLevel
+import com.kintmin.domain.ear_training.model.EarLesson
 import com.kintmin.domain.ear_training.model.EarTestPart
+import com.kintmin.domain.ear_training.model.LessonQuestions
 import com.kintmin.domain.ear_training.model.MelodyVariation
 import com.kintmin.domain.ear_training.model.MelodyVariationQuestion
 import com.kintmin.domain.melody_studio.model.MelodyNote
@@ -17,9 +18,13 @@ import kotlin.random.Random
 
 class MelodyVariationQuestionTest {
 
-    private val questions: Map<EarTestLevel, List<MelodyVariationQuestion>> = EarTestLevel.entries.associateWith { level ->
+    private val lessonChoices = EarLesson.entries.map { it.questions }.filterIsInstance<LessonQuestions.MelodyVariations>().map { it.choices }
+
+    /** 과가 묻는 보기마다 그것으로 낸 문제. */
+    private val questions: Map<List<MelodyVariation>, List<MelodyVariationQuestion>> = lessonChoices.associateWith { choices ->
         val random = Random(1)
-        generateSequence(nextMelodyVariationQuestion(level, previous = null, random)) { nextMelodyVariationQuestion(level, it, random) }
+        val answers = choices.map { setOf(it) }
+        generateSequence(nextMelodyVariationQuestion(answers, previous = null, random)) { nextMelodyVariationQuestion(answers, it, random) }
             .take(1_000)
             .toList()
     }
@@ -63,9 +68,9 @@ class MelodyVariationQuestionTest {
     }
 
     @Test
-    fun `그 난이도의 답이 모두 나오고 도의 높이는 문제마다 바뀐다`() {
-        questions.forEach { (level, questions) ->
-            assertEquals(level.variationAnswers.toSet(), questions.map { it.answer }.toSet())
+    fun `그 과의 답이 모두 나오고 도의 높이는 문제마다 바뀐다`() {
+        questions.forEach { (choices, questions) ->
+            assertEquals(choices.toSet(), questions.map { it.answer.single() }.toSet())
             questions.zipWithNext { previous, next -> assertNotEquals(previous.doMidi, next.doMidi) }
         }
     }
@@ -103,10 +108,10 @@ class MelodyVariationQuestionTest {
 
     @Test
     fun `채점한 뒤 누른 보기는 같은 멜로디를 그 방식으로만 바꿔 들려준다`() {
-        questions.forEach { (level, questions) ->
+        questions.forEach { (choices, questions) ->
             questions.forEach { question ->
                 val asked = question.melodiesIn(question.soundOf(EarTestPart.WHOLE).score).first()
-                level.melodyVariations.forEach { variation ->
+                choices.forEach { variation ->
                     val (from, to) = question.melodiesIn(question.soundOfAnswer(variation))
 
                     assertEquals(asked, from)

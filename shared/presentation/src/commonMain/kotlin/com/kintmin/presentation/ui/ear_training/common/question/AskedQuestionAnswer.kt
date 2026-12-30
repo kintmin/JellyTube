@@ -62,7 +62,6 @@ private fun MelodyDictationTestUiState.editedBy(intent: MelodyDictationTestInten
     is MelodyDictationTestIntent.OnSelectBar -> copy(bar = intent.bar)
     is MelodyDictationTestIntent.OnTapCell -> placed(intent.cell, intent.step.takeIf { chosen[intent.cell] != it })
     is MelodyDictationTestIntent.OnPlaceNote -> placed(intent.cell, intent.step)
-    else -> this
 }
 
 private fun MelodyDictationTestUiState.placed(cell: Int, step: Int?): MelodyDictationTestUiState = when {

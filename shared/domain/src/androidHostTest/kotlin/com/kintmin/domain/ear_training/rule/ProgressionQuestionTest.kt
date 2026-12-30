@@ -1,7 +1,6 @@
 package com.kintmin.domain.ear_training.rule
 
 import com.kintmin.domain.ear_training.model.EarLesson
-import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.domain.ear_training.model.LessonQuestions
 import com.kintmin.domain.ear_training.model.ProgressionChord
 import com.kintmin.domain.ear_training.model.ProgressionQuestion
@@ -17,15 +16,20 @@ import org.junit.Test
 
 class ProgressionQuestionTest {
 
-    private val questionsByTonality: Map<Tonality, Map<EarTestLevel, List<ProgressionQuestion>>> = Tonality.entries.associateWith { tonality ->
-        EarTestLevel.entries.associateWith { level ->
+    private val lessons = EarLesson.entries.map { it.questions }.filterIsInstance<LessonQuestions.Progressions>()
+
+    private val questionsByTonality: Map<Tonality, List<List<ProgressionQuestion>>> = lessons.groupBy { it.tonality }.mapValues { (_, lessons) ->
+        lessons.map { lesson ->
             val random = Random(1)
-            generateSequence(nextProgressionQuestion(level, tonality, previous = null, random)) { nextProgressionQuestion(level, tonality, it, random) }
-                .take(1_000)
-                .toList()
+            fun nextTo(previous: ProgressionQuestion?) =
+                nextProgressionQuestion(lesson.tonality, lesson.known, lesson.added, previous, random)
+            generateSequence(nextTo(null), ::nextTo).take(1_000).toList()
         }
     }
-    private val allQuestions = questionsByTonality.values.flatMap { it.values.flatten() }
+    private val allQuestions = questionsByTonality.values.flatten().flatten()
+
+    private fun chordsIn(tonality: Tonality): List<ProgressionChord> =
+        lessons.filter { it.tonality == tonality }.flatMap { it.known + it.added }.distinct()
 
     private val ProgressionChord.pitchClasses: Set<Int>
         get() = kind.pitchClasses.map { (root + it) % SEMITONES_PER_OCTAVE }.toSet()
@@ -34,25 +38,8 @@ class ProgressionQuestionTest {
         (soundOfChord(chord).layers.single() as MelodyNoteLayer).notes.map { it.midi }
 
     @Test
-    fun `그 난이도의 화음이 모두 나오고 다른 화음은 나오지 않는다`() {
-        questionsByTonality.forEach { (tonality, questions) ->
-            questions.forEach { (level, questions) ->
-                assertTrue(questions.all { it.answer.size == PROGRESSION_LENGTH })
-                assertEquals(tonality.progressionChords(level).toSet(), questions.flatMap { it.answer }.toSet())
-            }
-        }
-    }
-
-    @Test
-    fun `문제마다 그 난이도에서 새로 나온 화음이 든다`() {
-        questionsByTonality.values.flatMap { it.entries }.forEach { (level, questions) ->
-            assertTrue(questions.all { question -> question.answer.any { it.level == level } })
-        }
-    }
-
-    @Test
     fun `화음 진행 과는 배운 화음과 새 화음만 모두 나오고 문제마다 새 화음이 하나는 든다`() {
-        EarLesson.entries.map { it.questions }.filterIsInstance<LessonQuestions.Progressions>().forEach { lesson ->
+        lessons.forEach { lesson ->
             val random = Random(1)
             val answers = List(1_000) {
                 nextProgressionQuestion(lesson.tonality, lesson.known, lesson.added, previous = null, random).answer
@@ -66,15 +53,15 @@ class ProgressionQuestionTest {
     @Test
     fun `한 조의 보기에 맨 아래 음과 구성음이 모두 같은 화음은 없다`() {
         Tonality.entries.forEach { tonality ->
-            val sounds = tonality.progressionChords(EarTestLevel.ADVANCED).map { it.bass to it.pitchClasses }
+            val sounds = chordsIn(tonality).map { it.bass to it.pitchClasses }
 
             assertEquals(sounds.size, sounds.toSet().size)
         }
     }
 
     @Test
-    fun `모든 화음은 그 조의 음으로 이루어지고 장조에서는 고급의 딸림화음만 조 밖의 음을 빌린다`() {
-        fun chordsOutside(tonality: Tonality) = tonality.progressionChords(EarTestLevel.ADVANCED)
+    fun `모든 화음은 그 조의 음으로 이루어지고 장조에서는 다른 화음으로 끄는 딸림화음만 조 밖의 음을 빌린다`() {
+        fun chordsOutside(tonality: Tonality) = chordsIn(tonality)
             .filterNot { (tonality.scale.pitchClasses + tonality.leadingScale.pitchClasses).containsAll(it.pitchClasses) }
 
         assertEquals(emptyList<ProgressionChord>(), chordsOutside(Tonality.MINOR))
@@ -100,7 +87,7 @@ class ProgressionQuestionTest {
 
     @Test
     fun `문제마다 도의 높이와 진행이 바뀐다`() {
-        questionsByTonality.values.flatMap { it.values }.forEach { questions ->
+        questionsByTonality.values.flatten().forEach { questions ->
             questions.zipWithNext { previous, next ->
                 assertNotEquals(previous.tonicMidi, next.tonicMidi)
                 assertNotEquals(previous.answer, next.answer)
@@ -112,7 +99,7 @@ class ProgressionQuestionTest {
     fun `견줘 듣는 소리는 고른 진행 다음에 문제에서 울린 진행이 이어진다`() {
         val random = Random(1)
         allQuestions.shuffled(random).take(200).forEach { question ->
-            val chosen = List(PROGRESSION_LENGTH) { question.tonality.progressionChords(EarTestLevel.ADVANCED).random(random) }
+            val chosen = List(PROGRESSION_LENGTH) { chordsIn(question.tonality).random(random) }
             val sound = question.soundOfComparison(chosen)
             val chords = sound.score.layers.filterIsInstance<MelodyNoteLayer>().single().notes
                 .groupBy { it.startTick }.toSortedMap().values.map { notes -> notes.map { it.midi } }
@@ -139,13 +126,12 @@ class ProgressionQuestionTest {
         val pairs = listOf(
             Triple(Tonality.MAJOR, ProgressionChord.ONE, ProgressionChord.FIVE_INVERTED),
             Triple(Tonality.MINOR, ProgressionChord.MINOR_KEY_ONE, ProgressionChord.FIVE_INVERTED),
-            Triple(Tonality.MINOR, ProgressionChord.MINOR_KEY_ONE, ProgressionChord.MINOR_KEY_SEVEN),
         )
         pairs.forEach { (tonality, tonic, below) ->
-            val heard = questionsByTonality.getValue(tonality).getValue(EarTestLevel.ADVANCED)
+            val heard = questionsByTonality.getValue(tonality).flatten()
                 .filter { tonic in it.answer || below in it.answer }
 
-            assertTrue(heard.any { tonic !in it.answer } && heard.any { below !in it.answer })
+            assertTrue(heard.any { (tonic in it.answer) != (below in it.answer) })
             heard.forEach { question ->
                 val distance = question.midisOf(tonic).first() - question.midisOf(below).first()
                 assertEquals("$question", SEMITONES_PER_OCTAVE - below.bass, distance)

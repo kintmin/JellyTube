@@ -15,7 +15,9 @@ import com.kintmin.presentation.ui.ear_training.common.CHOICES_MAX_HEIGHT_RATIO
 import com.kintmin.presentation.ui.ear_training.common.CountdownView
 import com.kintmin.presentation.ui.ear_training.common.EarTestScaffold
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
-import com.kintmin.presentation.ui.ear_training.melody_dictation_test.GRID_MAX_HEIGHT_RATIO
+
+/** 여덟 줄이 들어가야 해서 다른 보기보다 높이를 더 쓴다. 시작하기 전에는 찍지 않으므로 안내 글에 양보한다. */
+private const val GRID_MAX_HEIGHT_RATIO = 0.75f
 
 /**
  * 문제 하나를 듣고 답하는 화면의 틀. [statusDescriptionOf] 는 화면 낭독기가 읽을 글인지를 받는다. [parts] 는 다시 들을 수 있는

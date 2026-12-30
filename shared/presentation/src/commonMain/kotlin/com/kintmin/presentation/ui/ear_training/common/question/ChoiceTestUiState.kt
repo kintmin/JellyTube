@@ -19,10 +19,6 @@ data class ChoiceTestUiState(
     override val sounding: Sounding? = null,
 ) : EarTestUiState {
 
-    /** 맞힌 수는 문제를 내는 화면이 센다. */
-    override val gradedCount: Int get() = 0
-    override val correctCount: Int get() = 0
-
     /** 세 화음의 끝맺음은 첫 화음이 으뜸화음이라 따로 알려 주지 않는다. */
     override val leadInTonality: Tonality? get() = (questions as? LessonQuestions.Cadences)?.tonality
 

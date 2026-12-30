@@ -1,6 +1,5 @@
 package com.kintmin.domain.ear_training.rule
 
-import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.domain.ear_training.model.ProgressionChord
 import com.kintmin.domain.ear_training.model.ProgressionChord.FIVE
 import com.kintmin.domain.ear_training.model.ProgressionChord.FIVE_INVERTED
@@ -28,7 +27,7 @@ import kotlin.random.Random
 
 const val PROGRESSION_LENGTH = 4
 
-/** 흔히 이어지는 화음. 난이도에 없는 화음은 빼고 쓴다. */
+/** 흔히 이어지는 화음. 과가 묻지 않는 화음은 빼고 쓴다. */
 private val Tonality.nextChords: Map<ProgressionChord, List<ProgressionChord>>
     get() = when (this) {
         Tonality.MAJOR -> mapOf(
@@ -68,20 +67,6 @@ private val Tonality.firstChords: List<ProgressionChord>
         Tonality.MAJOR -> listOf(ONE, TWO, FOUR, SIX)
         Tonality.MINOR -> listOf(MINOR_KEY_ONE, MINOR_KEY_FOUR, MINOR_KEY_SIX)
     }
-
-/** [level] 에서 고를 수 있는 화음. 으뜸화음부터 근음이 높아지는 차례다. */
-fun Tonality.progressionChords(level: EarTestLevel): List<ProgressionChord> = nextChords.keys.filter { it.level <= level }
-
-/** [level] 에서 새로 나온 화음이 하나는 든 다음 문제. */
-fun nextProgressionQuestion(
-    level: EarTestLevel,
-    tonality: Tonality,
-    previous: ProgressionQuestion?,
-    random: Random = Random,
-): ProgressionQuestion {
-    val (added, known) = tonality.progressionChords(level).partition { it.level == level }
-    return nextProgressionQuestion(tonality, known, added, previous, random)
-}
 
 /** 앞 문제 [previous] 와 으뜸음의 높이도 진행도 다르고, [known] 과 [added] 로만 이어지며 [added] 가 하나는 든 다음 문제. */
 fun nextProgressionQuestion(

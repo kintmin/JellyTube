@@ -62,8 +62,8 @@ private fun EntryCardPreview() {
         EntryCard(
             modifier = Modifier.fillMaxWidth(),
             icon = Icons.Rounded.Hearing,
-            title = "자유 연습",
-            description = "원하는 것만 골라 풀어 봅니다",
+            title = "트레이닝",
+            description = "배우는 차례대로 한 과씩 익힙니다",
             onClick = {},
             trailing = { ActionRowNavigateIcon(contentDescription = null) },
         )

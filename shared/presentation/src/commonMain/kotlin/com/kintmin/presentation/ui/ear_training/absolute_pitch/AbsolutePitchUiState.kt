@@ -30,8 +30,6 @@ data class AbsolutePitchUiState(
     override val canProceed: Boolean get() = !isStarted || chosenKey != null
     override val leadInTonality: Tonality? get() = null
     override val parts: List<EarTestPart> get() = if (isStarted) listOf(EarTestPart.WHOLE) else emptyList()
-    override val gradedCount: Int get() = 0
-    override val correctCount: Int get() = 0
 
     fun keyStateOf(key: Int): AnswerMark = if (key == chosenKey) AnswerMark.CHOSEN else AnswerMark.IDLE
 }

@@ -1,6 +1,5 @@
 package com.kintmin.domain.ear_training.rule
 
-import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.domain.ear_training.model.MelodyVariation
 import com.kintmin.domain.ear_training.model.MelodyVariation.ENDING
 import com.kintmin.domain.ear_training.model.MelodyVariation.INVERTED
@@ -32,25 +31,6 @@ private val ENDING_SHIFTS = listOf(-3, -2, 2, 3)
 /** 너무 낮으면 폰 스피커에서 약하고 너무 높으면 날카롭다. */
 private val MELODY_MIDI_RANGE = 55..79
 
-/** 고를 수 있는 보기. */
-val EarTestLevel.melodyVariations: List<MelodyVariation>
-    get() = when (this) {
-        EarTestLevel.BEGINNER -> listOf(SAME, MOVED, ENDING, RHYTHM)
-        EarTestLevel.INTERMEDIATE -> listOf(MOVED, ENDING, RHYTHM, INVERTED, STRETCHED)
-        EarTestLevel.ADVANCED -> listOf(MOVED, ENDING, RHYTHM)
-    }
-
-/** 한 문제에서 함께 바뀔 수 있는 가짓수. */
-val EarTestLevel.maxVariationCount: Int get() = if (this == EarTestLevel.ADVANCED) 2 else 1
-
-/** 정답이 될 수 있는 것들. */
-internal val EarTestLevel.variationAnswers: List<Set<MelodyVariation>>
-    get() {
-        val singles = melodyVariations.map { setOf(it) }
-        if (maxVariationCount == 1) return singles
-        return singles + melodyVariations.flatMapIndexed { index, one -> melodyVariations.drop(index + 1).map { setOf(one, it) } }
-    }
-
 /** 이 문제의 멜로디를 [variations] 대로 모두 바꾼 것. */
 fun MelodyVariationQuestion.motifWith(variations: Set<MelodyVariation>): Motif = variations.fold(motif) { motif, variation ->
     when (variation) {
@@ -64,9 +44,6 @@ fun MelodyVariationQuestion.motifWith(variations: Set<MelodyVariation>): Motif =
 }
 
 internal fun MelodyVariationQuestion.midiOf(step: Int): Int = midiOf(doMidi, step)
-
-fun nextMelodyVariationQuestion(level: EarTestLevel, previous: MelodyVariationQuestion?, random: Random = Random) =
-    nextMelodyVariationQuestion(level.variationAnswers, previous, random)
 
 /** 앞 문제 [previous] 와 도의 높이가 다른 다음 문제. 답은 [answers] 에서만 나온다. */
 fun nextMelodyVariationQuestion(

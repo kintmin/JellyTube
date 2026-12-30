@@ -16,8 +16,6 @@ interface EarTestUiState {
 
     val parts: List<EarTestPart>
     val sounding: Sounding?
-    val gradedCount: Int
-    val correctCount: Int
 
     enum class Phase {
         /** 첫 문제를 아직 들려주지 않았다. */
