@@ -7,11 +7,14 @@ import com.kintmin.domain.chord_studio.model.ChordVoicing
 import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.chord_studio.model.SoundDirection
 import com.kintmin.domain.chord_studio.model.ThemeFlow
+import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
+import com.kintmin.musictheory.PitchName
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
 
 class ChordDirectorTest {
 
@@ -34,19 +37,76 @@ class ChordDirectorTest {
         }
     }
 
+    /** 소리마다 앞에서 움직인 만큼. */
+    private fun VoicedKeys.movesFrom(last: VoicedKeys): List<Int> = last.all.zip(all) { from, to -> to - from }
+
     @Test
-    fun `높낮이를 고르면 맨 윗소리가 앞 화음보다 그쪽으로 가고, 뭉개지지 않으며, 앞 화음의 소리는 그대로다`() =
+    fun `높낮이를 고르면 맨 윗소리가 그쪽으로 가거나 몇 음만 한 걸음씩 그쪽으로 가고, 뭉개지지 않으며, 앞 화음의 소리는 그대로다`() =
         forEachSong(ChordVoicing.entries) { name, song, direction, nexts ->
             val before = voicedProgressionOf(song).chords.map { it.keys.all }
             nexts.filterIndexed { index, _ -> index % 9 == 0 }.forEach { next ->
                 val voiced = song.keysWith(next)
                 val (last, added) = voiced.takeLast(2)
 
-                assertTrue("$name $next", direction.leads(last.upper.last(), added.upper.last()))
+                if (last.upper.last() == added.upper.last()) {
+                    val moves = added.movesFrom(last)
+                    assertTrue("$name $next $moves", last.all.size == added.all.size && moves.any { it != 0 })
+                    assertTrue("$name $next $moves", moves.all { it == 0 || abs(it) <= 2 && direction.leads(0, it) })
+                } else {
+                    assertTrue("$name $next", direction.leads(last.upper.last(), added.upper.last()))
+                }
                 assertTrue("$name $next ${added.all}", isClear(added.bass, added.upper) && added.all.all { it in LOWEST_KEY..HIGHEST_KEY })
                 assertEquals("$name $next", before, voiced.dropLast(1).map { it.all })
             }
         }
+
+    /** 근음마다 어느 높이에서 울리든. */
+    private val majorTriads: List<ChordSample.Varied> = PitchName.COMMON.flatMap { root ->
+        val major = Chord(root, ChordKind.MAJOR)
+        listOf(0, 5, 7, 9).map { step -> Chord(PitchName.COMMON[(root.pitchClass + step) % 12], ChordKind.MAJOR) }
+            .map { songOf(progressionOf(listOf(it, major))) }
+    }
+
+    private fun ChordSample.Varied.movesTo(kind: ChordKind, direction: SoundDirection): List<Int> {
+        val next = LinkedChord(progression.chords.last().copy(kind = kind), move = null)
+        val (last, added) = keysWith(listOf(next).heading(direction, this, progression.links.size, placement = null).single()).takeLast(2)
+        return added.movesFrom(last)
+    }
+
+    @Test
+    fun `음 하나만 바뀐 화음을 높이거나 낮추면 그 음만 한 걸음 옮기고 나머지는 그대로 둔다`() = majorTriads.forEach { song ->
+        mapOf(
+            (ChordKind.SUS_4 to SoundDirection.UP) to 1,
+            (ChordKind.AUGMENTED to SoundDirection.UP) to 1,
+            (ChordKind.MINOR to SoundDirection.DOWN) to -1,
+            (ChordKind.SUS_2 to SoundDirection.DOWN) to -2,
+        ).forEach { (next, step) ->
+            val (kind, direction) = next
+
+            assertEquals("$song $next", setOf(0, step), song.movesTo(kind, direction).toSet())
+        }
+    }
+
+    @Test
+    fun `베이스는 그쪽으로 5도 안에서만 가고, 근음이 같으면 옥타브로 뛰지 않고 머문다`() =
+        forEachSong(listOf(ChordVoicing.CLOSE)) { name, song, direction, nexts ->
+            nexts.forEach { next ->
+                val (last, added) = song.keysWith(next).takeLast(2)
+
+                if (direction.leads(last.bass, added.bass)) assertTrue("$name $next", abs(added.bass - last.bass) <= 7)
+                if (last.bass.isSameNoteAs(added.bass)) assertEquals("$name $next", last.bass, added.bass)
+            }
+        }
+
+    @Test
+    fun `만들던 곡의 앞 화음에 이은 첫 화음도 그 화음에서부터 높이거나 낮춘다`() = SoundDirection.entries.forEach { direction ->
+        val (first, second) = ThemeFlow.entries.first().progression.chords
+        val whole = songOf(progressionOf(listOf(first, second)))
+        val following = songOf(progressionOf(listOf(second), preceding = listOf(first)))
+        val nexts = recommendNextChords(ChordProgression(first))
+
+        assertEquals("$direction", nexts.heading(direction, whole, 1, null), nexts.heading(direction, following, 0, null))
+    }
 
     @Test
     fun `길 자체가 거꾸로 들리는 화음을 맨 뒤에 두고, 나머지는 베이스까지 그쪽으로 가거나 머무는 것부터 권한다`() =
@@ -75,14 +135,14 @@ class ChordDirectorTest {
     }
 
     @Test
-    fun `거듭 같은 쪽을 골라도 더 갈 데가 없는 화음은 권하지 않을 뿐, 소리가 되돌아가지 않는다`() = SoundDirection.entries.forEach { direction ->
+    fun `거듭 같은 쪽을 골라도 더 갈 데가 없는 화음은 권하지 않을 뿐, 맨 윗소리가 되돌아가지 않는다`() = SoundDirection.entries.forEach { direction ->
         var song = songOf(ChordProgression(ChordKind.MAJOR))
         repeat(16) {
             song = song.copy(progression = song.progression + (song.nexts(direction).firstOrNull() ?: return@repeat))
         }
         val tops = voicedProgressionOf(song).chords.map { it.keys.upper.last() }
 
-        assertTrue("$direction $tops", tops.size > 4 && tops.zipWithNext().all { (from, to) -> direction.leads(from, to) })
+        assertTrue("$direction $tops", tops.size > 4 && tops.zipWithNext().all { (from, to) -> from == to || direction.leads(from, to) })
     }
 
     @Test

@@ -138,7 +138,7 @@ internal class ChordVoicer(private val voicing: ChordVoicing, val scale: Set<Int
     }
 
     fun place(chord: ChordTones, after: VoicedKeys?, topGoal: Int, direction: SoundDirection? = null): VoicedKeys {
-        val directed = if (direction == null || after == null || melodyBottom != null) null else directed(chord, after, topGoal, direction)
+        val directed = if (direction == null || after == null || melodyBottom != null) null else directed(chord, after, direction)
         if (directed != null) return directed
         val bass = bassOf(chord, after)
         if (chord.shape != null) {
@@ -148,19 +148,42 @@ internal class ChordVoicer(private val voicing: ChordVoicing, val scale: Set<Int
         return placeUnder(TOP_KEYS.filter { it in chord }.minBy { topCost(it, chord, after, topGoal) }, chord, after)
     }
 
-    /** 맨 윗소리를 [after] 보다 [direction] 쪽에 놓는다. 베이스도 되도록 그쪽으로 간다. 그쪽에 놓을 데가 없으면 null 이다. */
-    fun directed(chord: ChordTones, after: VoicedKeys, topGoal: Int, direction: SoundDirection): VoicedKeys? {
-        val bassKeys = BASS_KEYS.filter { it % SEMITONES_PER_OCTAVE == chord.bass }
-        val bass = bassKeys.filter { direction.leads(after.bass, it) }.ifEmpty { bassKeys }.minBy { bassCost(it, after) }
+    /**
+     * 소리를 [after] 보다 [direction] 쪽에 놓는다. 머물거나 한 걸음만 가면 되는 화음은 바뀐 음만 옮기고, 나머지는 맨 윗소리가 가장
+     * 가까운 음으로 간다. 그쪽에 놓을 데가 없으면 null 이다.
+     */
+    fun directed(chord: ChordTones, after: VoicedKeys, direction: SoundDirection): VoicedKeys? {
+        stepped(chord, after, direction)?.let { return it }
+        // 그쪽으로 가려고 멀리 뛰면 베이스만 튀어 들린다.
+        val bass = BASS_KEYS.firstOrNull {
+            it % SEMITONES_PER_OCTAVE == chord.bass && direction.leads(after.bass, it) && abs(it - after.bass) <= PERFECT_FIFTH
+        } ?: bassOf(chord, after)
         val top = after.upper.last()
         val ways = if (chord.shape == null) {
-            DIRECTED_TOP_KEYS.filter { it in chord && direction.leads(top, it) }
-                .minByOrNull { topCost(it, chord, after, topGoal) }
-                ?.let { listOf(innerOf(chord, bass, it, after) + it) }.orEmpty()
+            DIRECTED_TOP_KEYS.filter { it in chord }.sortedBy { abs(it - top) }.asSequence()
+                .filter { direction.leads(top, it) }
+                .map { innerOf(chord, bass, it, after) + it }
         } else {
-            chord.shape.waysOver(bass).filter { direction.leads(top, it.last()) }
+            chord.shape.waysOver(bass).sortedBy { abs(it.last() - top) }.asSequence().filter { direction.leads(top, it.last()) }
         }
-        return ways.filter { isClear(bass, it) }.minByOrNull { topCost(it.last(), chord, after, topGoal) }?.let { VoicedKeys(bass, it) }
+        return ways.firstOrNull { isClear(bass, it) }?.let { VoicedKeys(bass, it) }
+    }
+
+    /** 베이스는 머물고 나머지도 머물거나 [direction] 쪽으로 한 걸음씩만 가면 되는 화음을 그렇게 놓은 것. 아니면 null 이다. */
+    private fun stepped(chord: ChordTones, after: VoicedKeys, direction: SoundDirection): VoicedKeys? {
+        if (chord.shape != null || after.bass % SEMITONES_PER_OCTAVE != chord.bass) return null
+        val (held, leaving) = after.upper.partition { it in chord }
+        val moved = leaving.map { key ->
+            (1..2).map { if (direction == SoundDirection.UP) key + it else key - it }.firstOrNull { it in chord } ?: return null
+        }
+        val upper = (held + moved).distinct().sorted()
+        val isWhole = spreadIntervalsOf(chord, upper.last()).all { interval -> upper.any { chord.intervalOf(it) == interval } }
+        val isMoved = moved.isNotEmpty() && upper.size == after.upper.size
+        return if (isMoved && isWhole && clashCost(upper, chord, listOf(after.bass) + upper) == 0.0 && isClear(after.bass, upper)) {
+            VoicedKeys(after.bass, upper)
+        } else {
+            null
+        }
     }
 
     /** 맨 윗소리를 [top] 에 둔 채 나머지를 놓는다. */
@@ -185,19 +208,24 @@ internal class ChordVoicer(private val voicing: ChordVoicing, val scale: Set<Int
     private fun innerOf(chord: ChordTones, bass: Int, top: Int?, after: VoicedKeys?): List<Int> {
         val ceiling = top?.minus(TOP_GAP) ?: ceiling
         fun placeCost(way: List<Int>): Double {
-            val keys = listOf(bass) + way + listOfNotNull(top)
-            val semitones = if (voicing == ChordVoicing.CLUSTER) 0 else way.zipWithNext().count { (low, high) -> high - low == 1 }
-            // 짧은 9도는 어느 화음에서나 부딪친다. 그 음정으로 된 화음에서만 그대로 둔다.
-            val minorNinths = if (1 in chord.intervals) 0 else keys.sumOf { low -> keys.count { it - low == SEMITONES_PER_OCTAVE + 1 } }
+            val clash = clashCost(way, chord, keys = listOf(bass) + way + listOfNotNull(top))
             val hole = if (top == null) 0 else (top - way.last() - PERFECT_FIFTH).coerceAtLeast(0)
             val travel = after?.upper?.distanceTo(way + listOfNotNull(top)) ?: 0.0
-            val disguise = if (chord.lookalikes.any { it.hasShapeIn(keys) }) 9.0 else 0.0
-            return ceilingCost(way.last(), ceiling) + 2.5 * semitones + 3.0 * minorNinths + 0.5 * hole + 0.22 * travel + disguise
+            return ceilingCost(way.last(), ceiling) + clash + 0.5 * hole + 0.22 * travel
         }
 
         val stacks = stacksOf(chord).filter { it.first() > bass && isClear(bass, it) }
         if (stacks.isNotEmpty()) return stacks.minBy { placeCost(it) + stackCost(it, chord) }
         return spreadsOf(chord, bass, top).clearOver(bass).minBy { placeCost(it) + spreadCost(it) }
+    }
+
+    /** [way] 의 음이 반음으로 붙거나, 모두 놓은 [keys] 에 짧은 9도가 있거나 다른 화음의 모양이 될 때의 비용. */
+    private fun clashCost(way: List<Int>, chord: ChordTones, keys: List<Int>): Double {
+        val semitones = if (voicing == ChordVoicing.CLUSTER) 0 else way.zipWithNext().count { (low, high) -> high - low == 1 }
+        // 짧은 9도는 어느 화음에서나 부딪친다. 그 음정으로 된 화음에서만 그대로 둔다.
+        val minorNinths = if (1 in chord.intervals) 0 else keys.sumOf { low -> keys.count { it - low == SEMITONES_PER_OCTAVE + 1 } }
+        val disguise = if (chord.lookalikes.any { it.hasShapeIn(keys) }) 9.0 else 0.0
+        return 2.5 * semitones + 3.0 * minorNinths + disguise
     }
 
     /** 화음의 음을 저마다 울릴 수 있는 모든 자리에 놓아 본 것. */

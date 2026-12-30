@@ -137,15 +137,10 @@ internal fun voicedProgressionOf(
     fun placed(progression: ChordProgression): VoicedProgression {
         val home = progression.home
         return progressionOf(home.tonic.pitchClass, home.pitchClasses) { voicer ->
-            val before = progression.preceding.mapIndexed(::ChordInSlot)
-            val sources = progression.sources
-            val chords = sources.map { source ->
-                val link = progression.links[source.link]
-                ChordInSlot(before.size + source.slot, link.chord, link.direction)
-            }
-            voicer.place(before + chords).drop(before.size).zip(sources) { keys, source ->
+            val keys = voicer.place(progression.chordsInSlots).drop(progression.preceding.size)
+            progression.sources.map { source ->
                 val chord = progression.chords[source.link]
-                ChordVoices(keys, source, setting.holdTick, tones = chord.pitchClasses, root = chord.root.pitchClass)
+                ChordVoices(keys[source.link], source, setting.holdTick, tones = chord.pitchClasses, root = chord.root.pitchClass)
             }
         }
     }
@@ -192,6 +187,15 @@ private fun settingOf(
     }
     return rhythm.copy(melodyBottom = room.melodyBottom, melody = melody)
 }
+
+/** 앞에서 이미 울린 화음부터 차례로, 놓을 화음과 그것이 시작하는 칸. */
+internal val ChordProgression.chordsInSlots: List<ChordInSlot>
+    get() {
+        val starts = links.runningFold(0) { half, link -> half + link.halves }
+        return preceding.mapIndexed(::ChordInSlot) + links.zip(starts) { link, start ->
+            ChordInSlot(preceding.size + start / LinkedChord.HALVES_IN_SLOT, link.chord, link.direction)
+        }
+    }
 
 /** 화음마다 놓일 칸. 한 칸보다 길면 칸마다 한 번씩, 짧으면 한 칸을 둘이 나눠 담는다. */
 private val ChordProgression.sources: List<ChordSource>

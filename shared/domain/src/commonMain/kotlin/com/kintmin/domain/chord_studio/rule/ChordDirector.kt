@@ -3,7 +3,6 @@ package com.kintmin.domain.chord_studio.rule
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.LinkedChord
-import com.kintmin.domain.chord_studio.model.LinkedChord.Companion.HALVES_IN_SLOT
 import com.kintmin.domain.chord_studio.model.SoundDirection
 import com.kintmin.musictheory.ChordMove
 
@@ -39,12 +38,10 @@ fun List<LinkedChord>.heading(
     index: Int,
     placement: ChordPlacement?,
 ): List<LinkedChord> {
-    val before = song.progression.take(index)
-    val played = voicedProgressionOf(song.copy(progression = before), placement)
-    val last = (played.chords.lastOrNull() ?: return emptyList()).keys
-    val topGoal = topGoalAt(before.preceding.size + before.links.sumOf { it.halves } / HALVES_IN_SLOT)
+    val voicer = voicedProgressionOf(song, placement).voicer
+    val last = voicer.place(song.progression.chordsInSlots.take(song.progression.preceding.size + index)).lastOrNull() ?: return emptyList()
     return mapNotNull { link ->
-        played.voicer.directed(ChordTones(link.chord), last, topGoal, direction)?.let { link.copy(direction = direction) to it.bass }
+        voicer.directed(ChordTones(link.chord), last, direction)?.let { link.copy(direction = direction) to it.bass }
     }.sortedWith(
         compareBy<Pair<LinkedChord, Int>> { (link) -> link.move?.leaning.let { it != null && it != direction } }
             .thenBy { (_, bass) -> bass != last.bass && !direction.leads(last.bass, bass) }
