@@ -123,8 +123,8 @@ class ChordSectionJsonTest {
 
     @Test
     fun `곡에 붙인 화음의 흐름을 그대로 되읽는다`() {
-        val raised = full.song.progression.run { copy(links = links.map { it.copy(direction = SoundDirection.UP) }) }
-        val sections = listOf(full, plain, plain.copy(song = plain.song.copy(variation = ChordVariation(), progression = raised)))
+        val changed = full.song.progression.run { copy(links = links.map { it.copy(direction = SoundDirection.UP, stretch = -1) }) }
+        val sections = listOf(full, plain, plain.copy(song = plain.song.copy(variation = ChordVariation(), progression = changed)))
         val score = MelodyScore(layers = List(2) { MelodyNoteLayer(MelodyInstrument.LEAD) }, chordSections = sections)
 
         assertEquals(score, MelodyScoreJson.decode(MelodyScoreJson.encode(score)))

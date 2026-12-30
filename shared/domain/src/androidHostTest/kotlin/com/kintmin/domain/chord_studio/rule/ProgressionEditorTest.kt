@@ -42,11 +42,10 @@ class ProgressionEditorTest {
     }
 
     @Test
-    fun `뒤를 제자리에 두고 고치면 길어지고 짧아지는 곳은 끝뿐이고, 언제나 칸을 채운 채로 끝난다`() = edits.forEach { edit ->
+    fun `뒤를 제자리에 두고 고치면 길어지고 짧아지는 곳은 끝뿐이다`() = edits.forEach { edit ->
         val name = "${edit.before} ${edit.index}번째"
 
         if (edit.index != edit.before.links.lastIndex) assertEquals(name, edit.before.length, edit.after.length)
-        assertEquals(name, 0, edit.after.length % 2)
         assertTrue(name, edit.after.links.all { it.halves > 0 })
     }
 
@@ -60,27 +59,42 @@ class ProgressionEditorTest {
 
     @Test
     fun `길이를 바꾸면 그 화음만 달라지고 뒤는 제 길이대로 밀리며, 거꾸로 바꾸면 처음과 같다`() = flows.forEach { flow ->
-        val base = flow.lengthening(flow.links.lastIndex, halves = 1, keepsRest = false).let(::checkNotNull)
-        base.links.indices.toList().dropLast(1).forEach { index ->
-            val once = checkNotNull(base.lengthening(index, halves = 1, keepsRest = false))
+        flow.links.indices.forEach { index ->
+            val once = checkNotNull(flow.lengthening(index, halves = 1, keepsRest = false))
             val twice = checkNotNull(once.lengthening(index, halves = 1, keepsRest = false))
 
-            assertEquals(base.links.map { it.chord }, twice.links.map { it.chord })
-            assertEquals(base.links.mapIndexed { at, it -> it.halves + if (at == index) 2 else 0 }, twice.links.map { it.halves })
+            assertEquals(flow.links.map { it.chord }, twice.links.map { it.chord })
+            assertEquals(flow.links.mapIndexed { at, it -> it.halves + if (at == index) 2 else 0 }, twice.links.map { it.halves })
             assertEquals(once, twice.lengthening(index, halves = -1, keepsRest = false))
-            assertEquals(base, once.lengthening(index, halves = -1, keepsRest = false))
+            assertEquals(flow.links, once.lengthening(index, halves = -1, keepsRest = false)?.links)
+        }
+    }
+
+    /** 화음마다 놓인 건반. */
+    private val ChordProgression.keys: List<List<Int>>
+        get() = voicedProgressionOf(ChordSample.Linked(this)).chords.distinctBy { it.source.link }.map { it.keys.all }
+
+    @Test
+    fun `길이를 바꿔도 어느 화음의 음도 달라지지 않는다`() = (flows + POSSIBLE_PROGRESSIONS).forEach { progression ->
+        progression.links.indices.forEach { index ->
+            listOf(-1, 1, 2, 3).forEach { halves ->
+                listOf(true, false).forEach { keepsRest ->
+                    val changed = progression.lengthening(index, halves, keepsRest)
+                    if (changed != null) assertEquals("$progression $index $halves", progression.keys, changed.keys)
+                }
+            }
         }
     }
 
     @Test
-    fun `밀려서 반 칸이 남으면 끝 화음이 채워 울리고, 뒤에 이은 화음은 그 다음 칸에서 시작한다`() = flows.forEach { flow ->
-        val pushed = checkNotNull(flow.lengthening(0, halves = 1, keepsRest = false))
+    fun `끝 화음도 반으로 줄고, 뒤에 이은 화음은 거기서 바로 시작한다`() = flows.forEach { flow ->
+        val shortened = checkNotNull(flow.lengthening(flow.links.lastIndex, halves = -1, keepsRest = false))
         fun performed(progression: ChordProgression) =
             performChords(ChordSample.Linked(progression), ChordPattern.BLOCK, MelodyInstrument.LEAD).score.chordSections.single()
 
-        val following = performed(pushed + flow.links.first()).cues.first { it.chordIndex == pushed.links.size }
-        assertEquals(performed(pushed).lengthTick, following.startTick)
-        assertEquals(performed(flow).lengthTick + performed(flow.take(1)).lengthTick, performed(pushed).lengthTick)
+        val following = performed(shortened + flow.links.first()).cues.first { it.chordIndex == shortened.links.size }
+        assertEquals(performed(shortened).lengthTick, following.startTick)
+        assertEquals(performed(flow).lengthTick - performed(flow.take(1)).lengthTick / 2, performed(shortened).lengthTick)
     }
 
     @Test
@@ -97,11 +111,23 @@ class ProgressionEditorTest {
     @Test
     fun `끼운 화음을 빼면 처음과 같다`() = flows.forEach { flow ->
         flow.links.indices.forEach { index ->
-            val inserted = checkNotNull(flow.splitting(index)).replacing(index + 1, Chord(PitchName.COMMON[6], ChordKind.MAJOR))
+            // 끝 화음을 빼면 그만큼 짧아지므로, 한 칸을 나눠 쓰던 것만 돌아온다.
+            (if (index < flow.links.lastIndex) listOf(0, 1, 2, 4) else listOf(0)).forEach { halves ->
+                val stretched = checkNotNull(flow.lengthening(index, halves, keepsRest = false))
+                val inserted = checkNotNull(stretched.splitting(index)).replacing(index + 1, Chord(PitchName.COMMON[6], ChordKind.MAJOR))
 
-            assertEquals(flow.chords.size + 1, inserted.chords.size)
-            assertEquals(flow, inserted.removing(index + 1))
+                assertEquals(flow.chords.size + 1, inserted.chords.size)
+                assertEquals("$index $halves", stretched.links, inserted.removing(index + 1)?.links)
+            }
         }
+    }
+
+    @Test
+    fun `끝 화음을 빼도 앞에서 줄여 둔 화음은 길어지지 않는다`() = flows.forEach { flow ->
+        val last = flow.links.lastIndex
+        val shortened = checkNotNull(flow.lengthening(last - 1, halves = -1, keepsRest = false))
+
+        assertEquals(shortened.links.dropLast(1), shortened.removing(last)?.links)
     }
 
     @Test

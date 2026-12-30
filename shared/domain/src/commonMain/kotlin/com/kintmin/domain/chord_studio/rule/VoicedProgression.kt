@@ -49,12 +49,12 @@ internal fun beatGroupsIn(beatsPerBar: Int): List<List<Int>> = when (beatsPerBar
 
 internal fun List<Int>.toBeats(): List<Beat> = zip(runningFold(0, Int::plus)) { length, start -> Beat(start, length) }
 
-/** [chord] 가 울리기 시작하는 때. */
-internal class VoicedCue(val startTick: Int, val chord: ChordVoices)
+/** [chord] 가 울리기 시작하는 때. [isHeld] 면 앞에서 누른 것이 이어질 뿐이라 새로 치지 않는다. */
+internal class VoicedCue(val startTick: Int, val chord: ChordVoices, val isHeld: Boolean = false)
 
 /**
- * 화음을 친 것. 베이스와 나머지는 악기가 달라 따로 담는다. [chords] 는 시작 순서고, [endTick] 은 마지막 화음의 몫이 끝나는 때다.
- * [lead] 는 나머지가 화음이 바뀌는 때보다 앞당겨 울리는 만큼이다.
+ * 화음을 친 것. 베이스와 나머지는 악기가 달라 따로 담는다. [chords] 는 칸마다 하나씩 시작 순서고, [endTick] 은 마지막 화음의 몫이 끝나는
+ * 때다. [lead] 는 나머지가 화음이 바뀌는 때보다 앞당겨 울리는 만큼이다.
  */
 internal class Phrase(
     val bass: List<MelodyNote>,
@@ -64,7 +64,9 @@ internal class Phrase(
     val lead: Int = 0,
 ) {
 
-    val cues: List<ChordCue> get() = chords.map { ChordCue(it.startTick, it.chord.source.link) }
+    val strikes: List<VoicedCue> get() = chords.filterNot { it.isHeld }
+
+    val cues: List<ChordCue> get() = strikes.map { ChordCue(it.startTick, it.chord.source.link) }
 
     /** 화음이 바뀌는 때는 두고 치는 음만 바꾼 것. */
     fun playing(bass: List<MelodyNote> = this.bass, upper: List<MelodyNote> = this.upper) = Phrase(bass, upper, chords, endTick, lead)
@@ -191,7 +193,8 @@ private fun settingOf(
 /** 앞에서 이미 울린 화음부터 차례로, 놓을 화음과 그것이 시작하는 칸. */
 internal val ChordProgression.chordsInSlots: List<ChordInSlot>
     get() {
-        val starts = links.runningFold(0) { half, link -> half + link.halves }
+        // 네 칸짜리 토막으로 자르느라 늘인 만큼보다 짧아진 화음이 있을 수 있다.
+        val starts = links.runningFold(0) { half, link -> half + (link.halves - link.stretch).coerceAtLeast(0) }
         return preceding.mapIndexed(::ChordInSlot) + links.zip(starts) { link, start ->
             ChordInSlot(preceding.size + start / LinkedChord.HALVES_IN_SLOT, link.chord, link.direction)
         }
@@ -203,7 +206,12 @@ private val ChordProgression.sources: List<ChordSource>
         .chunked(LinkedChord.HALVES_IN_SLOT)
         .flatMapIndexed { slot, halves ->
             halves.distinct().mapIndexed { half, link ->
-                ChordSource(link, slot, isLater = half > 0, isReturn = half == 0 && slot in returns)
+                ChordSource(
+                    link, slot,
+                    isLater = half > 0,
+                    isReturn = half == 0 && slot in returns,
+                    endsHalfway = halves.size < LinkedChord.HALVES_IN_SLOT,
+                )
             }
         }
 
@@ -223,7 +231,6 @@ internal class VoicedProgression(
 ) {
 
     val beatsPerBar: Int = setting.beatsPerBar
-    val holdTick: Int = setting.holdTick
 
     /** 화음 하나의 몫. 한 마디고, 일곱으로 세면 두 마디다. */
     val bar: Int = beatsPerBar * BEAT

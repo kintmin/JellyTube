@@ -156,7 +156,10 @@ internal class PlayedChords(
 
     /** 화음마다 함께 울리는 멜로디의 음과 그 길이. */
     fun melodyTones(): Map<ChordSource, Map<Int, Int>> {
-        return spans.groupBy { it.chord.source }.mapValues { (_, spans) -> melody.toneTicksIn(spans.map { it.ticks }) }
+        val ends = phrase.chords.drop(1).map { it.startTick } + phrase.endTick
+        return phrase.chords.zip(ends)
+            .groupBy({ (cue, _) -> cue.chord.source }, { (cue, end) -> cue.startTick until end })
+            .mapValues { (_, ticks) -> melody.toneTicksIn(ticks) }
     }
 
     /** [role] 이 치는 음표. [tune] 은 얹은 가락이다. */
@@ -180,7 +183,11 @@ internal fun VoicedProgression.playedBy(variation: ChordVariation): PlayedChords
 
 private fun VoicedProgression.phraseIn(variation: ChordVariation): Phrase {
     val pattern = variation.pattern
-    val phrase = if (pattern in SERIAL_PATTERNS) play(pattern) else playSharing { play(pattern) }
+    val phrase = when (pattern) {
+        in SERIAL_PATTERNS -> play(pattern)
+        ChordPattern.BLOCK -> playSharing { play(pattern) }.sustained()
+        else -> playSharing { play(pattern) }
+    }
     val line = variation.bassLine?.takeIf { pattern.hasBass } ?: return phrase
     return withBass(phrase, line, pattern.beatsPerBar ?: beatsPerBar)
 }

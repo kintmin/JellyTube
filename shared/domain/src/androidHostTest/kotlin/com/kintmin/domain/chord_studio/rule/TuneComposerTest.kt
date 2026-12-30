@@ -106,19 +106,19 @@ class TuneComposerTest {
         val random = Random(seed = 1)
         val techniques = ChordPattern.entries + Scale.entries.map(::ScaleChange) + ChordSubstitution.entries
         val placements = listOf(null) + EMPTY_SONGS.map { it.atStart() }
-        val combinations = (someOfThem + someOfThem.map { it.take(it.chords.size - 1) }).flatMap { progression ->
+        val combinations = (someOfThem + someOfThem.map { it.take(it.chords.size - 1).cutShort }).flatMap { progression ->
             techniques.flatMap { technique -> placements.map { Triple(progression, technique, it) } }
         }
 
         combinations.forEach { (progression, technique, placement) ->
             val sample = sampleOf(progression, technique).copy(tune = shapes.random(random))
             val name = "${placement?.score?.beatsPerBar}박 $technique $progression"
-            val layers = performChords(sample, ChordPattern.BLOCK, MelodyInstrument.LEAD, placement = placement).score.layers
-            val (tune, chords) = layers.filterIsInstance<MelodyNoteLayer>().let { it.last().notes to it.dropLast(1).flatMap { it.notes } }
+            val score = performChords(sample, ChordPattern.BLOCK, MelodyInstrument.LEAD, placement = placement).score
+            val tune = (score.layers.last() as MelodyNoteLayer).notes
 
             assertTrue(name, tune.all { it.startTick >= 0 && it.lengthTick > 0 && it.midi in LOWEST_KEY..HIGHEST_KEY })
             tune.zipWithNext { note, next -> assertTrue("$name $note $next", note.endTick <= next.startTick) }
-            assertTrue("$name ${tune.last()}", tune.last().endTick < chords.maxOf { it.endTick } + BEAT)
+            assertTrue("$name ${tune.last()}", tune.last().endTick <= score.chordSections.single().lengthTick)
         }
     }
 

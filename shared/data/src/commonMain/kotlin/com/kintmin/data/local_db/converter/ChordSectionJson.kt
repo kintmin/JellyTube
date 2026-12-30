@@ -56,7 +56,7 @@ private data class ChordSectionJson(
 
 /** 넘어온 길의 이름은 담지 않는다. 화음에서 다시 찾을 수 있는데, 담으면 그 이름을 모르는 옛 앱이 프로젝트를 통째로 읽지 못한다. */
 @Serializable
-private data class LinkJson(val chord: ChordJson, val halves: Int, val direction: SoundDirection? = null)
+private data class LinkJson(val chord: ChordJson, val halves: Int, val direction: SoundDirection? = null, val stretch: Int = 0)
 
 /** [bass] 는 베이스가 근음이 아닌 음을 짚을 때만 있고, 근음에서 넘어간 글자 이름과 반음의 수를 차례로 담는다. */
 @Serializable
@@ -129,7 +129,7 @@ private val chordSectionFormat = Json { ignoreUnknownKeys = true }
 internal fun ChordSection.toJson(): JsonElement = chordSectionFormat.encodeToJsonElement(
     ChordSectionJson.serializer(),
     ChordSectionJson(
-        links = song.progression.links.map { LinkJson(it.chord.toJson(), it.halves, it.direction) },
+        links = song.progression.links.map { LinkJson(it.chord.toJson(), it.halves, it.direction, it.stretch) },
         preceding = song.progression.preceding.map { it.toJson() },
         tonality = song.progression.tonality?.let { TonalityJson(it.tonic.toJson(), it.scale) },
         returns = song.progression.returns,
@@ -149,7 +149,7 @@ internal fun JsonElement.toChordSection(): ChordSection {
     return ChordSection(
         song = ChordSample.Varied(
             progression = ChordProgression(
-                links = json.links.map { LinkedChord(it.chord.toChord(), move = null, it.halves, it.direction) },
+                links = json.links.map { LinkedChord(it.chord.toChord(), move = null, it.halves, it.direction, it.stretch) },
                 preceding = json.preceding.map { it.toChord() },
                 tonality = json.tonality?.let { Tonality(it.tonic.toPitchName(), it.scale) },
                 returns = json.returns,
