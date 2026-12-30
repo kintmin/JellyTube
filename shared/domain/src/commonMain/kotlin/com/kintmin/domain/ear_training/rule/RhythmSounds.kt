@@ -21,7 +21,7 @@ private val RhythmTest.metronome: Metronome
     }
 
 /** 폰 스피커는 낮은 소리를 거의 내지 못해, 같은 세기로 치면 킥이 스네어에 묻힌다. */
-private val RhythmLine.drumVelocity: Int get() = if (this == RhythmLine.KICK) 127 else 50
+private val RhythmLine.drumVelocity: Int get() = if (this == RhythmLine.KICK) 127 else 70
 
 /** 예비 박 한 마디 뒤에 문제를 들려준다. */
 val RhythmQuestion.sound: EarTestSound get() = soundOfBars(listOf(emptySet(), answer))
@@ -38,7 +38,7 @@ private fun RhythmQuestion.soundOfBars(bars: List<Set<RhythmHit>>): EarTestSound
         bpm = if (cellsPerBeat > 2) 75 else 100,
         layers = listOf(
             when (test) {
-                RhythmTest.DRUMS -> MelodyNoteLayer(MelodyInstrument.DRUMS, bars.flatMapIndexed(::drumNotesOf))
+                RhythmTest.DRUMS -> MelodyNoteLayer(MelodyInstrument.ACOUSTIC_DRUMS, bars.flatMapIndexed(::drumNotesOf))
                 RhythmTest.MELODY -> MelodyNoteLayer(
                     EAR_TEST_INSTRUMENT,
                     bars.flatMapIndexed(::melodyNotesOf),
