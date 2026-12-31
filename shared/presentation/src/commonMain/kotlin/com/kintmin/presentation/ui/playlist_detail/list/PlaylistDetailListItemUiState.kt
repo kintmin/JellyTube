@@ -3,8 +3,8 @@ package com.kintmin.presentation.ui.playlist_detail.list
 import androidx.compose.runtime.Immutable
 import com.kintmin.domain.audio_track.model.AudioTrackAggregate
 import com.kintmin.presentation.extension.Korean
+import com.kintmin.presentation.extension.audioSubTitleText
 import com.kintmin.presentation.extension.toKoreanParts
-import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -27,10 +27,7 @@ data class PlaylistDetailListItemUiState(
     // 검색은 글자마다 목록 전체를 훑는다. 제목 분해를 그때마다 하지 않도록 곡마다 한 번만 한다.
     internal val searchParts: List<Korean> by lazy { mediaName.toKoreanParts() }
 
-    val subTitle: String get() = "$artist | $audioDurationString | $description"
-
-    private val audioDurationString: String
-        get() = audioDuration?.to_hh_colon_mm_colon_ss() ?: "알 수 없음"
+    val subTitle: String get() = audioSubTitleText(artist, audioDuration, description)
 
     companion object {
         fun getMock(index: Int = 1) = PlaylistDetailListItemUiState(

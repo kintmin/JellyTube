@@ -1,7 +1,7 @@
 package com.kintmin.presentation.ui.device_save_select.list
 
 import com.kintmin.domain.audio_media.model.AudioMedia
-import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
+import com.kintmin.presentation.extension.audioSubTitleText
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -13,10 +13,7 @@ data class DeviceSaveSelectListItemUiState(
     val imageFileFullPath: String?,
     val isChecked: Boolean,
 ) {
-    val subTitle: String get() = "$artist | $audioDurationString"
-
-    private val audioDurationString: String
-        get() = audioDuration?.to_hh_colon_mm_colon_ss() ?: "알 수 없음"
+    val subTitle: String get() = audioSubTitleText(artist, audioDuration)
 
     companion object {
         fun getMock(index: Int = 1) = DeviceSaveSelectListItemUiState(
