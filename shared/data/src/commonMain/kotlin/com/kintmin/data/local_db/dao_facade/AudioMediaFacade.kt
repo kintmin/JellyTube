@@ -415,13 +415,16 @@ class AudioMediaFacade constructor(
         shouldInsertAtTopOnDownload: Boolean,
     ): AddNewAudioMediaResult {
         // 요청 대상이 실제 존재하면 그대로, 아니면 미분류로. 시스템 플레이리스트는 이 트랜잭션에서 보장 생성된다.
-        val resolvedPlaylistId = resolveDownloadTargetId(requestedPlaylistId)
-        // 비밀 플레이리스트로 받는 곡은 드러난 "전체" 가 아니라 "비밀 전체" 에 담긴다.
-        val totalType = if (playlistTypeOf(resolvedPlaylistId) == PlaylistType.SECRET) {
-            PlaylistType.SECRET_TOTAL
+        val downloadTargetId = resolveDownloadTargetId(requestedPlaylistId)
+        val isSecret = playlistTypeOf(downloadTargetId) == PlaylistType.SECRET
+        // 프로젝트 곡은 받을 곳을 따르지 않는다. 비밀로 받을 때만 따른다 — 그러지 않으면 비밀로 저장한 곡이 드러난다.
+        val resolvedPlaylistId = if (!isSecret && MelodyAudioSource.isMelodyOrEdited(newAudioMedia.source)) {
+            requireSystemPlaylistId(PlaylistType.MELODY)
         } else {
-            PlaylistType.TOTAL
+            downloadTargetId
         }
+        // 비밀 플레이리스트로 받는 곡은 드러난 "전체" 가 아니라 "비밀 전체" 에 담긴다.
+        val totalType = if (isSecret) PlaylistType.SECRET_TOTAL else PlaylistType.TOTAL
         val totalId = requireSystemPlaylistId(totalType)
         val insertedAudioMediaId = audioMediaDao.insertAudioMedia(newAudioMedia).toInt()
         val totalPlaylist = addTrackWithSyncPlaylist(
@@ -439,7 +442,6 @@ class AudioMediaFacade constructor(
         }
         // 복제본은 원본의 노래방 번호를 물려받는다.
         syncKaraokePlaylist(listOf(insertedAudioMediaId))
-        syncMelodyPlaylist(listOf(insertedAudioMediaId), shouldInsertAtTop = shouldInsertAtTopOnDownload)
         return AddNewAudioMediaResult(
             audioMediaId = insertedAudioMediaId,
             totalPlaylist = totalPlaylist,
@@ -913,12 +915,11 @@ class AudioMediaFacade constructor(
     }
 
     /** 프로젝트 곡은 여기 담긴 것으로 분류가 끝난다. 미분류에서는 뺀다. */
-    private suspend fun syncMelodyPlaylist(audioMediaIdList: List<Int>, shouldInsertAtTop: Boolean = false) {
+    private suspend fun syncMelodyPlaylist(audioMediaIdList: List<Int>) {
         val melodyIdList = syncConditionalPlaylist(
             type = PlaylistType.MELODY,
             audioMediaIdList = audioMediaIdList,
             matchingIdList = audioMediaIdList.filter { MelodyAudioSource.isMelodyOrEdited(audioMediaDao.getDataById(it).source) },
-            shouldInsertAtTop = shouldInsertAtTop,
         )
         syncUncategorizedPlaylistWhenAddTrack(melodyIdList)
     }
@@ -928,7 +929,6 @@ class AudioMediaFacade constructor(
         type: PlaylistType,
         audioMediaIdList: List<Int>,
         matchingIdList: List<Int>,
-        shouldInsertAtTop: Boolean = false,
     ): List<Int> {
         if (audioMediaIdList.isEmpty()) return emptyList()
         val playlistId = requireSystemPlaylistId(type)
@@ -939,7 +939,7 @@ class AudioMediaFacade constructor(
         // 실제로 바뀌는 것만 넘긴다 — 집계는 넘긴 개수만큼 가감하므로 이미 담긴 곡을 섞으면 어긋난다.
         val toAdd = shouldLink.filter { it !in linked }
         val toRemove = shouldUnlink.filter { it in linked }
-        if (toAdd.isNotEmpty()) addTrackWithSyncPlaylist(playlistId, toAdd, shouldInsertAtTop)
+        if (toAdd.isNotEmpty()) addTrackWithSyncPlaylist(playlistId, toAdd, shouldInsertAtTop = false)
         if (toRemove.isNotEmpty()) deleteTrackWithSyncPlaylist(playlistId, toRemove)
         return shouldLink
     }

@@ -8,6 +8,7 @@ import com.kintmin.data.local_db.database.JellyTubeDatabase
 import com.kintmin.data.local_db.model.AudioMediaEntity
 import com.kintmin.data.local_db.model.MelodyProjectEntity
 import com.kintmin.data.local_db.model.PlaylistTrackEntity
+import com.kintmin.domain.audio_edit.model.EditedAudioSource
 import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationPlaylist
@@ -71,14 +72,14 @@ class AudioMediaFacadeMelodyPlaylistTest {
         audioFileNameWithExt = "$name.m4a",
     )
 
-    private suspend fun saveMelody(name: String, shouldInsertAtTop: Boolean = false): Int {
+    private suspend fun saveMelody(name: String, shouldInsertAtTop: Boolean = false, requestedPlaylistId: Int? = null): Int {
         val projectId = db.melodyProjectDao()
             .insert(MelodyProjectEntity(name = name, scoreJson = "", createdTime = 10, changedTime = 10)).toInt()
         return facade.addMelodyAudioMedia(
             projectId = projectId,
             savedTime = 20,
             newAudioMedia = entity(name, MelodyAudioSource.build(name)),
-            requestedPlaylistId = null,
+            requestedPlaylistId = requestedPlaylistId,
             shouldInsertAtTopOnDownload = shouldInsertAtTop,
         ).audioMediaId
     }
@@ -127,6 +128,35 @@ class AudioMediaFacadeMelodyPlaylistTest {
 
         assertEquals(emptyList<Int>(), trackIds(PlaylistType.UNCATEGORIZED))
         assertEquals(listOf(made), trackIds(PlaylistType.MELODY))
+    }
+
+    @Test
+    fun 받을_곳이_내_플레이리스트여도_프로젝트_곡에만_담긴다() = runTest {
+        facade.ensureSystemPlaylists()
+        val userPlaylistId = facade.addPlaylist(title = "내 것", type = PlaylistType.USER)
+
+        val made = saveMelody("made", requestedPlaylistId = userPlaylistId)
+        val edited = facade.addNewAudioMedia(
+            newAudioMedia = entity("edited", EditedAudioSource.build("1", MelodyAudioSource.build("made"))),
+            requestedPlaylistId = userPlaylistId,
+            shouldInsertAtTopOnDownload = false,
+        ).audioMediaId
+
+        assertEquals(listOf(made, edited), trackIds(PlaylistType.MELODY))
+        assertEquals(emptyList<Int>(), db.playlistTrackDao().getLinkedAudioMediaIdList(userPlaylistId))
+    }
+
+    @Test
+    fun 받을_곳이_비밀이면_드러나지_않게_비밀에만_담긴다() = runTest {
+        facade.ensureSystemPlaylists()
+        val secretPlaylistId = facade.addPlaylist(title = "비밀", type = PlaylistType.SECRET)
+
+        val made = saveMelody("made", requestedPlaylistId = secretPlaylistId)
+
+        assertEquals(
+            setOf(secretPlaylistId, playlistId(PlaylistType.SECRET_TOTAL)),
+            db.playlistTrackDao().getLinkedPlaylistIdList(made).toSet(),
+        )
     }
 
     @Test
