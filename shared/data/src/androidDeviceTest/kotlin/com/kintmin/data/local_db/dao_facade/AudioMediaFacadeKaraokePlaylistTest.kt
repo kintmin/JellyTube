@@ -103,6 +103,16 @@ class AudioMediaFacadeKaraokePlaylistTest {
     }
 
     @Test
+    fun 번호를_붙여도_미분류에_남는다() = runTest {
+        facade.ensureSystemPlaylists()
+        val song = addAudioMedia("song")
+
+        facade.setKaraokeNumber(song, "12345")
+
+        assertEquals(listOf(song), trackIds(db.playlistDao().getPlaylistIdByType(PlaylistType.UNCATEGORIZED.name)!!))
+    }
+
+    @Test
     fun 번호를_바꿔_붙여도_한_번만_담긴다() = runTest {
         facade.ensureSystemPlaylists()
         val song = addAudioMedia("song")

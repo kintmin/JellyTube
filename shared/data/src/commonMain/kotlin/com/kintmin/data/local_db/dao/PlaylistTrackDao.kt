@@ -41,14 +41,14 @@ interface PlaylistTrackDao {
     @Query("SELECT audioMediaId FROM PLAYLIST_TRACK WHERE playlistId IN (SELECT id FROM PLAYLIST WHERE type = 'SECRET_TOTAL')")
     fun getSecretAudioMediaIdListFlow(): Flow<List<Int>>
 
-    // 드러난 곡은 늘 내 플레이리스트나 미분류 중 한쪽에 있다. 나머지 시스템 플레이리스트는 분류가 아니다.
+    // 드러난 곡은 늘 내 플레이리스트나 프로젝트 곡, 미분류 중 한쪽에 있다. 나머지 시스템 플레이리스트는 분류가 아니다.
     @Query(
         """
 SELECT PLAYLIST.*
 FROM PLAYLIST_TRACK
 JOIN PLAYLIST ON PLAYLIST.id = PLAYLIST_TRACK.playlistId
 WHERE PLAYLIST_TRACK.audioMediaId = :audioMediaId
-    AND PLAYLIST.type IN ('USER', 'UNCATEGORIZED')
+    AND PLAYLIST.type IN ('USER', 'MELODY', 'UNCATEGORIZED')
 ORDER BY PLAYLIST_TRACK.rawCreatedTime
 LIMIT 1
 """

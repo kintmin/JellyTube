@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kintmin.data.local_db.database.JellyTubeDatabase
 import com.kintmin.data.local_db.model.AudioMediaEntity
 import com.kintmin.data.local_db.model.MelodyProjectEntity
+import com.kintmin.data.local_db.model.PlaylistTrackEntity
 import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationPlaylist
@@ -113,17 +114,19 @@ class AudioMediaFacadeMelodyPlaylistTest {
     }
 
     @Test
-    fun 만든_곡은_분류로_치지_않아_미분류에_남는다() = runTest {
+    fun 미분류에_담기지_않고_내_플레이리스트에서_빼도_돌아가지_않는다() = runTest {
         facade.ensureSystemPlaylists()
         val made = saveMelody("made")
-        val userPlaylistId = facade.addPlaylist(title = "내 것", type = PlaylistType.USER)
-        assertEquals(listOf(made), trackIds(PlaylistType.UNCATEGORIZED))
-
-        facade.addTrack(userPlaylistId, listOf(made))
         assertEquals(emptyList<Int>(), trackIds(PlaylistType.UNCATEGORIZED))
+        assertEquals(0, countOf(PlaylistType.UNCATEGORIZED))
+        assertEquals(playlistId(PlaylistType.MELODY), db.playlistTrackDao().getFirstLandedPlaylist(made)?.id)
 
+        val userPlaylistId = facade.addPlaylist(title = "내 것", type = PlaylistType.USER)
+        facade.addTrack(userPlaylistId, listOf(made))
         facade.deleteTrack(userPlaylistId, listOf(made))
-        assertEquals(listOf(made), trackIds(PlaylistType.UNCATEGORIZED))
+
+        assertEquals(emptyList<Int>(), trackIds(PlaylistType.UNCATEGORIZED))
+        assertEquals(listOf(made), trackIds(PlaylistType.MELODY))
     }
 
     @Test
@@ -139,16 +142,25 @@ class AudioMediaFacadeMelodyPlaylistTest {
         facade.deleteTrack(secretPlaylistId, listOf(made))
         assertEquals(listOf(made), trackIds(PlaylistType.MELODY))
         assertEquals(1, countOf(PlaylistType.MELODY))
+        assertEquals(0, countOf(PlaylistType.UNCATEGORIZED))
+
+        facade.addTrack(secretPlaylistId, listOf(made))
+        facade.releaseFromSecretAndAddTrack(playlistId(PlaylistType.UNCATEGORIZED), listOf(made))
+        assertEquals(listOf(made), trackIds(PlaylistType.MELODY))
+        assertEquals(0, countOf(PlaylistType.UNCATEGORIZED))
     }
 
     @Test
-    fun 처음_만들_때_이미_있던_만든_곡을_모아_담되_비밀_곡은_뺀다() = runTest {
-        // 내가 만든 곡이 없던 버전에서 저장한 곡이다.
+    fun 처음_만들_때_미분류에_있던_만든_곡을_옮겨_담되_비밀_곡은_뺀다() = runTest {
+        // 프로젝트 곡이 없던 버전에서 저장한 곡이다.
         facade.ensureSystemPlaylists()
         val made = saveMelody("made")
         val secret = saveMelody("secret")
         facade.addTrack(facade.addPlaylist(title = "비밀", type = PlaylistType.SECRET), listOf(secret))
-        facade.addNewAudioMedia(entity("downloaded", "https://example.com/1"), null, false)
+        val downloaded = facade.addNewAudioMedia(entity("downloaded", "https://example.com/1"), null, false).audioMediaId
+        val uncategorizedId = playlistId(PlaylistType.UNCATEGORIZED)
+        db.playlistTrackDao().insertPlaylistTrackList(listOf(PlaylistTrackEntity(uncategorizedId, made, sequence = 2)))
+        db.playlistDao().updatePlaylist(uncategorizedId, audioMediaCount = 2, rawPlayTimeDuration = 20)
         val oldId = playlistId(PlaylistType.MELODY)
         db.playlistTrackDao().deletePlaylistTrackByPlaylistId(oldId)
         db.playlistDao().deleteById(oldId)
@@ -157,10 +169,12 @@ class AudioMediaFacadeMelodyPlaylistTest {
 
         assertEquals(listOf(made), trackIds(PlaylistType.MELODY))
         assertEquals(1, countOf(PlaylistType.MELODY))
+        assertEquals(listOf(downloaded), trackIds(PlaylistType.UNCATEGORIZED))
+        assertEquals(1, countOf(PlaylistType.UNCATEGORIZED))
     }
 
     @Test
-    fun 내가_만든_곡이_없던_버전에서_옮겨_와도_담긴다() = runTest {
+    fun 프로젝트_곡이_없던_버전에서_옮겨_와도_미분류가_아니라_여기_담긴다() = runTest {
         facade.ensureSystemPlaylists()
         val source = MigrationSnapshot(
             audioMedias = listOf(
@@ -181,5 +195,6 @@ class AudioMediaFacadeMelodyPlaylistTest {
 
         assertEquals(listOf(db.audioMediaDao().getAll().single().id), trackIds(PlaylistType.MELODY))
         assertEquals(1, countOf(PlaylistType.MELODY))
+        assertEquals(0, countOf(PlaylistType.UNCATEGORIZED))
     }
 }
