@@ -765,7 +765,7 @@ class AudioMediaFacade constructor(
 
     /**
      * 비밀 플레이리스트에서 모두 빼고 [playlistId] 에 담는다. 나눠 하면 담기가 실패할 때 비밀에서만 빠진 곡이 드러난다.
-     * '미분류' 면 따로 담지 않는다 — 빠진 곡은 어느 내 플레이리스트에도 없어 저절로 '미분류' 로 간다.
+     * '미분류' 면 따로 담지 않는다 — 빠진 곡은 분류된 곳이 없으면 저절로 '미분류' 로 간다.
      */
     suspend fun releaseFromSecretAndAddTrack(playlistId: Int, audioMediaIdList: List<Int>, shouldInsertAtTop: Boolean = false) {
         // 비밀 쪽으로 담으면 '전체' 로 되돌린 곡이 비밀 플레이리스트에 들어가 격리가 깨진다.
