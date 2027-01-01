@@ -23,20 +23,21 @@ object EditedAudioSource {
     fun isEditedAudio(source: String): Boolean = source.startsWith(SCHEME_PREFIX)
 
     /**
-     * 출처를 눌렀을 때 열 수 있는 웹 주소. 열 수 없으면 null.
+     * 편집본이면 최종 원본의 출처, 아니면 [source] 그대로.
      *
      * 편집본의 편집본처럼 출처가 중첩돼도(`editedAudio://A?from=editedAudio://B?from=https://...`)
-     * 마지막 구분자 뒤를 보기 때문에 최종 원본 주소를 찾아낸다.
+     * 마지막 구분자 뒤를 보기 때문에 최종 원본을 찾아낸다.
+     */
+    fun originSourceOf(source: String): String =
+        if (isEditedAudio(source)) source.substringAfterLast(FROM_DELIMITER, missingDelimiterValue = "") else source
+
+    /**
+     * 출처를 눌렀을 때 열 수 있는 웹 주소. 열 수 없으면 null.
+     *
      * 파일로 들어온 음원(`fileShare://`)은 열 곳이 없어 null이다.
      */
-    fun webViewUrlOrNull(source: String): String? {
-        val originSource = if (isEditedAudio(source)) {
-            source.substringAfterLast(FROM_DELIMITER, missingDelimiterValue = "")
-        } else {
-            source
-        }
-        return originSource.takeIf {
+    fun webViewUrlOrNull(source: String): String? =
+        originSourceOf(source).takeIf {
             it.startsWith("http://") || it.startsWith("https://")
         }
-    }
 }

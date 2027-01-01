@@ -43,6 +43,7 @@ import com.kintmin.domain.device_transfer.model.MigrationRef
 import com.kintmin.domain.device_transfer.model.MigrationSnapshot
 import com.kintmin.domain.device_transfer.model.MigrationThumbnailEdit
 import com.kintmin.domain.melody_studio.model.MelodyMaterial
+import com.kintmin.domain.melody_studio.rule.MelodyAudioSource
 import com.kintmin.domain.playlist.model.PlaylistType
 import kotlin.time.Clock
 
@@ -205,6 +206,8 @@ class AudioMediaFacade constructor(
                 }
                 // 노래방 연동이 없던 버전에서 온 곡은 번호만 가지고 온다.
                 syncKaraokePlaylist(audioIdBySourceId.values.toList())
+                // 내가 만든 곡이 없던 버전에서 온 곡은 출처만 가지고 온다.
+                syncMelodyPlaylist(audioIdBySourceId.values.toList())
 
                 plan.editProjects.forEach { project ->
                     audioEditProjectDao.upsert(
@@ -436,6 +439,7 @@ class AudioMediaFacade constructor(
         }
         // 복제본은 원본의 노래방 번호를 물려받는다.
         syncKaraokePlaylist(listOf(insertedAudioMediaId))
+        syncMelodyPlaylist(listOf(insertedAudioMediaId), shouldInsertAtTop = shouldInsertAtTopOnDownload)
         return AddNewAudioMediaResult(
             audioMediaId = insertedAudioMediaId,
             totalPlaylist = totalPlaylist,
@@ -835,6 +839,7 @@ class AudioMediaFacade constructor(
         // 들은 기록도 곡을 따라 옮긴다. 읽는 자리마다 비밀 곡을 걸러내지 않기 위해서다.
         if (toSecret) listenEventDao.setSecret(audioMediaIdList) else listenEventDao.releaseFromSecret(audioMediaIdList)
         syncKaraokePlaylist(audioMediaIdList)
+        syncMelodyPlaylist(audioMediaIdList)
     }
 
     /** 비밀 플레이리스트에서 빠져 더 이상 비밀이 아닌 곡은 "전체" 로 돌아온다. 돌아오지 않으면 어디에도 보이지 않는다. */
@@ -899,18 +904,39 @@ class AudioMediaFacade constructor(
         }
     }
 
-    private suspend fun syncKaraokePlaylist(audioMediaIdList: List<Int>) {
+    private suspend fun syncKaraokePlaylist(audioMediaIdList: List<Int>) =
+        syncConditionalPlaylist(
+            type = PlaylistType.KARAOKE,
+            audioMediaIdList = audioMediaIdList,
+            matchingIdList = audioMediaDao.filterKaraokeNumbered(audioMediaIdList),
+        )
+
+    private suspend fun syncMelodyPlaylist(audioMediaIdList: List<Int>, shouldInsertAtTop: Boolean = false) =
+        syncConditionalPlaylist(
+            type = PlaylistType.MELODY,
+            audioMediaIdList = audioMediaIdList,
+            matchingIdList = audioMediaIdList.filter { MelodyAudioSource.isMelodyOrEdited(audioMediaDao.getDataById(it).source) },
+            shouldInsertAtTop = shouldInsertAtTop,
+        )
+
+    /** [audioMediaIdList] 중 [matchingIdList] 에 든 드러난 곡은 담고 나머지는 뺀다. */
+    private suspend fun syncConditionalPlaylist(
+        type: PlaylistType,
+        audioMediaIdList: List<Int>,
+        matchingIdList: List<Int>,
+        shouldInsertAtTop: Boolean = false,
+    ) {
         if (audioMediaIdList.isEmpty()) return
-        val karaokeId = requireSystemPlaylistId(PlaylistType.KARAOKE)
-        val linked = playlistTrackDao.getLinkedAudioMediaIdList(karaokeId).toSet()
-        val numbered = audioMediaDao.filterKaraokeNumbered(audioMediaIdList).toSet()
+        val playlistId = requireSystemPlaylistId(type)
+        val linked = playlistTrackDao.getLinkedAudioMediaIdList(playlistId).toSet()
+        val matching = matchingIdList.toSet()
         val (shouldLink, shouldUnlink) = audioMediaIdList.distinct()
-            .partition { it in numbered && !isSecretAudioMedia(it) }
+            .partition { it in matching && !isSecretAudioMedia(it) }
         // 실제로 바뀌는 것만 넘긴다 — 집계는 넘긴 개수만큼 가감하므로 이미 담긴 곡을 섞으면 어긋난다.
         val toAdd = shouldLink.filter { it !in linked }
         val toRemove = shouldUnlink.filter { it in linked }
-        if (toAdd.isNotEmpty()) addTrackWithSyncPlaylist(karaokeId, toAdd, shouldInsertAtTop = false)
-        if (toRemove.isNotEmpty()) deleteTrackWithSyncPlaylist(karaokeId, toRemove)
+        if (toAdd.isNotEmpty()) addTrackWithSyncPlaylist(playlistId, toAdd, shouldInsertAtTop)
+        if (toRemove.isNotEmpty()) deleteTrackWithSyncPlaylist(playlistId, toRemove)
     }
 
     // 시스템 플레이리스트가 없으면 만든다. 앱 시작 시 멱등 호출.
@@ -939,6 +965,10 @@ class AudioMediaFacade constructor(
         )
         // 번호는 이 플레이리스트보다 먼저 붙어 있을 수 있다. 처음 만들 때 이미 붙은 번호를 모아 담는다.
         if (type == PlaylistType.KARAOKE) syncKaraokePlaylist(audioMediaDao.getKaraokeNumberedIdList())
+        // 이 플레이리스트가 생기기 전에 만든 곡도 담는다.
+        if (type == PlaylistType.MELODY) {
+            syncMelodyPlaylist(audioMediaDao.getAll().sortedWith(compareBy({ it.rawCreatedTime }, { it.id })).map { it.id })
+        }
     }
 
     private suspend fun isAutoManagedPlaylist(playlistId: Int): Boolean = playlistTypeOf(playlistId)?.isAutoManaged == true
@@ -1138,7 +1168,7 @@ class AudioMediaFacade constructor(
     }
 
     private suspend fun syncUncategorizedPlaylistWhenDeleteTrack(audioMediaIdList: List<Int>, shouldInsertAtTop: Boolean = false) {
-        // 시스템 플레이리스트는 "분류"로 치지 않는다(즐겨찾기·노래방 연동은 미분류와 직교).
+        // 시스템 플레이리스트는 "분류"로 치지 않는다(즐겨찾기·노래방 연동·내가 만든 곡은 미분류와 직교).
         // USER 플레이리스트가 하나도 남지 않았으면 미분류로 되돌린다.
         val systemIds = systemPlaylistIds()
         val targetAudioMediaIdList = mutableListOf<Int>()

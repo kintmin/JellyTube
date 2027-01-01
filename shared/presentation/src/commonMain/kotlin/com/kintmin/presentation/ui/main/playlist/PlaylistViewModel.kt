@@ -41,8 +41,7 @@ class PlaylistViewModel constructor(
 
     private val isReorderBottomSheetVisible = MutableStateFlow(false)
 
-    // 비어 있다고 숨기지 않는다. 숨기면 즐겨찾기로 가는 입구가 화면에서 사라지고,
-    // 2열 격자에서 항목이 생겼다 없어질 때 뒤의 카드 위치가 통째로 밀린다.
+    // 빈 시스템 플레이리스트도 빼지 않는다. 감추는 것은 화면이 하고, 이름이 겹치는지는 감춘 것까지 본다.
     val uiState: StateFlow<PlaylistUiState> = combine(
         fetchAllPlaylistFlowUseCase(),
         fetchDownloadTargetPlaylistsFlowUseCase(),

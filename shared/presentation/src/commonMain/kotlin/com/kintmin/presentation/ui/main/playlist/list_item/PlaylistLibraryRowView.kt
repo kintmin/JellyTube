@@ -13,6 +13,7 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Piano
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -139,6 +140,7 @@ private fun PlaylistType.libraryIcon(): ImageVector = when (this) {
     PlaylistType.FAVORITE, PlaylistType.SECRET_FAVORITE -> Icons.Rounded.Favorite
     PlaylistType.UNCATEGORIZED -> Icons.Rounded.Folder
     PlaylistType.KARAOKE -> Icons.Rounded.Mic
+    PlaylistType.MELODY -> Icons.Rounded.Piano
     PlaylistType.USER, PlaylistType.SECRET -> Icons.Rounded.LibraryMusic
 }
 
@@ -151,7 +153,7 @@ fun PlaylistLibraryBlockPreview() {
             data = listOf(
                 PlaylistItemUiState.getMock(id = 1, type = PlaylistType.TOTAL).copy(name = "전체"),
                 PlaylistItemUiState.getMock(id = 2, type = PlaylistType.FAVORITE).copy(name = "즐겨찾기", audioMediaCount = 12),
-                PlaylistItemUiState.getMock(id = 3, type = PlaylistType.UNCATEGORIZED).copy(name = "미분류", audioMediaCount = 0),
+                PlaylistItemUiState.getMock(id = 3, type = PlaylistType.UNCATEGORIZED).copy(name = "미분류", audioMediaCount = 3),
             ),
             nowPlayingPlaylistId = 2,
             isPlaying = true,
