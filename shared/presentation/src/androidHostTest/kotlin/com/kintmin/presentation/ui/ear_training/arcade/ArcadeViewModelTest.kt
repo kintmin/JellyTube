@@ -5,6 +5,7 @@ import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.domain.ear_training.usecase.FetchArcadeBestFlowUseCase
 import com.kintmin.domain.ear_training.usecase.FetchLastArcadeGameUseCase
 import com.kintmin.domain.ear_training.usecase.FetchSeaCreatureGrowthFlowUseCase
+import com.kintmin.presentation.port.playback.PlaybackController
 import com.kintmin.presentation.ui.ear_training.common.VirtualMelodyPlayer
 import io.mockk.coEvery
 import io.mockk.every
@@ -31,10 +32,11 @@ class ArcadeViewModelTest {
 
     private val dispatcher = UnconfinedTestDispatcher()
     private val melodyPlayer = VirtualMelodyPlayer(dispatcher.scheduler)
+    private val playbackController = mockk<PlaybackController>(relaxed = true) { every { isPlaying } returns false }
     private val viewModel by lazy {
         ArcadeViewModel(
             melodyPlayer = melodyPlayer,
-            playbackController = mockk(relaxed = true),
+            playbackController = playbackController,
             fetchArcadeBestFlowUseCase = mockk<FetchArcadeBestFlowUseCase> { every { this@mockk.invoke() } returns flowOf(emptyMap()) },
             fetchSeaCreatureGrowthFlowUseCase = mockk<FetchSeaCreatureGrowthFlowUseCase> {
                 every { this@mockk.invoke() } returns flowOf(SeaCreatureGrowth())
@@ -110,5 +112,16 @@ class ArcadeViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf(0, null, 1, null), heard)
+    }
+
+    @Test
+    fun `듣는 사이 사용자가 곡을 다시 틀면 남은 소리를 내지 않는다`() = runTest(dispatcher) {
+        open()
+        viewModel.sendIntent(ArcadeIntent.OnSelectGame(ArcadeGame.CHORD_KIND))
+
+        every { playbackController.isPlaying } returns true
+        advanceUntilIdle()
+
+        assertEquals(listOf(0, null), heard)
     }
 }

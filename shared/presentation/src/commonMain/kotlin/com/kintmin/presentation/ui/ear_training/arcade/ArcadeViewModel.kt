@@ -25,7 +25,7 @@ import kotlinx.coroutines.launch
 
 class ArcadeViewModel(
     melodyPlayer: MelodyPlayer,
-    playbackController: PlaybackController,
+    private val playbackController: PlaybackController,
     fetchArcadeBestFlowUseCase: FetchArcadeBestFlowUseCase,
     fetchSeaCreatureGrowthFlowUseCase: FetchSeaCreatureGrowthFlowUseCase,
     private val fetchLastArcadeGameUseCase: FetchLastArcadeGameUseCase,
@@ -80,6 +80,8 @@ class ArcadeViewModel(
         val samples = picked.value?.samples ?: return
         listening = viewModelScope.launch {
             for (index in indices) {
+                // 듣는 사이 사용자가 다시 튼 곡을 또 멈추지 않는다.
+                if (index > indices.first && playbackController.isPlaying) break
                 picked.update { it?.copy(playingSample = index) }
                 player.playToEnd(EarTestPart.QUESTION, samples[index].sound)
                 delay(BETWEEN_SAMPLES)

@@ -27,9 +27,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.ear_training.model.EarLesson
@@ -45,8 +44,11 @@ import com.kintmin.presentation.ui.ear_training.training.rcmRangeOf
 import com.kintmin.presentation.ui.ear_training.training.stageNameOf
 
 private val ROW_HEIGHT = 52.dp
-private val TRACK_COLUMN_WIDTH = 72.dp
+private val LABEL_WIDTH = 80.dp
 private const val SQUARES_IN_LINE = 3
+
+/** 글자를 이보다 키우면 이름이 [LABEL_WIDTH] 를 넘는다. */
+private const val MAX_SIDE_LABEL_FONT_SCALE = 1.3f
 
 /** 갈래마다 한 줄, 수준마다 한 칸인 과정표. 줄을 누르면 그 갈래의 과가, 맨 아랫줄의 칸을 누르면 그 수준의 시험이 열린다. */
 @Composable
@@ -57,28 +59,39 @@ internal fun CourseTableView(
     onClickExam: (stage: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // 글자를 키우면 갈래의 이름이 칸을 넘는다.
-    val trackColumnWidth = TRACK_COLUMN_WIDTH * LocalDensity.current.fontScale.coerceAtLeast(1f)
     Column(modifier = modifier) {
-        StageHeaderRow(trackColumnWidth)
+        StageHeaderRow()
         EarLessonTrack.entries.forEach { track ->
             HorizontalDivider()
-            TrackRow(
-                track = track,
-                marks = lessonMarksOf(track, progresses),
-                trackColumnWidth = trackColumnWidth,
-                onClick = { onClickTrack(track) },
-            )
+            TrackRow(track = track, marks = lessonMarksOf(track, progresses), onClick = { onClickTrack(track) })
         }
         HorizontalDivider()
-        ExamRow(bests = examBests, trackColumnWidth = trackColumnWidth, onClick = onClickExam)
+        ExamRow(bests = examBests, onClick = onClickExam)
+    }
+}
+
+/** 글자를 크게 쓰면 이름을 칸의 위로 올려, 수준마다의 칸이 좁아지지 않게 한다. */
+@Composable
+private fun TableRow(label: @Composable () -> Unit, modifier: Modifier = Modifier, cells: @Composable RowScope.() -> Unit) {
+    if (LocalDensity.current.fontScale > MAX_SIDE_LABEL_FONT_SCALE) {
+        Column(modifier = modifier.fillMaxWidth().padding(top = 8.dp)) {
+            label()
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, content = cells)
+        }
+    } else {
+        Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(modifier = Modifier.width(LABEL_WIDTH)) { label() }
+            cells()
+        }
     }
 }
 
 @Composable
-private fun StageHeaderRow(trackColumnWidth: Dp) {
-    Row(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.Bottom) {
-        HeaderNote(modifier = Modifier.width(trackColumnWidth), text = "RCM 단계")
+private fun StageHeaderRow() {
+    TableRow(
+        modifier = Modifier.padding(bottom = 8.dp),
+        label = { HeaderNote(text = "RCM 단계") },
+    ) {
         CHOICE_EXAM_STAGES.forEach { stage ->
             Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(text = stageNameOf(stage), style = MaterialTheme.typography.labelLarge, maxLines = 1)
@@ -89,35 +102,28 @@ private fun StageHeaderRow(trackColumnWidth: Dp) {
 }
 
 @Composable
-private fun HeaderNote(text: String, modifier: Modifier = Modifier) = Text(
-    modifier = modifier,
-    text = text,
-    style = MaterialTheme.typography.labelSmall,
-    color = JellyTubeTheme.colors.contentMuted,
-    maxLines = 1,
-)
+private fun HeaderNote(text: String) =
+    Text(text = text, style = MaterialTheme.typography.labelSmall, color = JellyTubeTheme.colors.contentMuted, maxLines = 1)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TrackRow(track: EarLessonTrack, marks: Map<EarLesson, LessonMark>, trackColumnWidth: Dp, onClick: () -> Unit) {
-    Row(
+private fun TrackRow(track: EarLessonTrack, marks: Map<EarLesson, LessonMark>, onClick: () -> Unit) {
+    TableRow(
         modifier = Modifier
-            .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = "${track.label}, ${passedTextOf(marks.values)}" }
-            .heightIn(min = ROW_HEIGHT)
-            .clearAndSetSemantics {},
-        verticalAlignment = Alignment.CenterVertically,
+            .clearAndSetSemantics { contentDescription = "${track.label}, ${passedTextOf(marks.values)}" },
+        label = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(text = track.label, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                Icon(
+                    modifier = Modifier.size(18.dp),
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = JellyTubeTheme.colors.contentMuted,
+                )
+            }
+        },
     ) {
-        Row(modifier = Modifier.width(trackColumnWidth), verticalAlignment = Alignment.CenterVertically) {
-            Text(text = track.label, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-            Icon(
-                modifier = Modifier.size(18.dp),
-                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                contentDescription = null,
-                tint = JellyTubeTheme.colors.contentMuted,
-            )
-        }
         CHOICE_EXAM_STAGES.forEach { stage ->
             TableCell {
                 FlowRow(
@@ -133,13 +139,12 @@ private fun TrackRow(track: EarLessonTrack, marks: Map<EarLesson, LessonMark>, t
 }
 
 @Composable
-private fun ExamRow(bests: Map<Int, Int>, trackColumnWidth: Dp, onClick: (stage: Int) -> Unit) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(modifier = Modifier.width(trackColumnWidth), text = "시험", style = MaterialTheme.typography.titleMedium, maxLines = 1)
+private fun ExamRow(bests: Map<Int, Int>, onClick: (stage: Int) -> Unit) {
+    TableRow(label = { Text(text = "시험", style = MaterialTheme.typography.titleMedium) }) {
         CHOICE_EXAM_STAGES.forEach { stage ->
             val best = bests[stage]
             TableCell(
-                modifier = Modifier.clickable(role = Role.Button) { onClick(stage) }.semantics {
+                modifier = Modifier.clickable(role = Role.Button) { onClick(stage) }.clearAndSetSemantics {
                     contentDescription = listOfNotNull(choiceExamNameOf(stage), best?.let { "최고 ${it}점" }).joinToString()
                 },
             ) {
@@ -152,11 +157,10 @@ private fun ExamRow(bests: Map<Int, Int>, trackColumnWidth: Dp, onClick: (stage:
                     )
                 } else {
                     Text(
-                        modifier = Modifier.clearAndSetSemantics {},
                         text = "${best}점",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.tertiary,
-                        maxLines = 1,
+                        textAlign = TextAlign.Center,
                     )
                 }
             }
@@ -181,8 +185,14 @@ private fun CourseTableViewPreview() {
 
 @Preview
 @Composable
+private fun TableRowPreview() {
+    JellyTubeTheme { TableRow(label = { Text("음정") }) { TableCell { LessonMarkSquare(LessonMark.PASSED) } } }
+}
+
+@Preview
+@Composable
 private fun StageHeaderRowPreview() {
-    JellyTubeTheme { StageHeaderRow(trackColumnWidth = TRACK_COLUMN_WIDTH) }
+    JellyTubeTheme { StageHeaderRow() }
 }
 
 @Preview
@@ -195,19 +205,14 @@ private fun HeaderNotePreview() {
 @Composable
 private fun TrackRowPreview() {
     JellyTubeTheme {
-        TrackRow(
-            track = EarLessonTrack.HARMONY,
-            marks = lessonMarksOf(EarLessonTrack.HARMONY, previewProgresses),
-            trackColumnWidth = TRACK_COLUMN_WIDTH,
-            onClick = {},
-        )
+        TrackRow(track = EarLessonTrack.HARMONY, marks = lessonMarksOf(EarLessonTrack.HARMONY, previewProgresses), onClick = {})
     }
 }
 
 @Preview
 @Composable
 private fun ExamRowPreview() {
-    JellyTubeTheme { ExamRow(bests = mapOf(1 to 87), trackColumnWidth = TRACK_COLUMN_WIDTH, onClick = {}) }
+    JellyTubeTheme { ExamRow(bests = mapOf(1 to 87), onClick = {}) }
 }
 
 @Preview
