@@ -3,12 +3,13 @@ package com.kintmin.presentation.ui.main.music_lab
 import com.kintmin.domain.ear_training.model.EarLesson
 import com.kintmin.domain.ear_training.model.PracticeStreak
 import com.kintmin.domain.ear_training.model.Training
+import com.kintmin.presentation.ui.ear_training.arcade.MIX_TITLE
 import com.kintmin.presentation.ui.ear_training.arcade.arcadeBestText
 import com.kintmin.presentation.ui.ear_training.training.title
 
 /** [best] 가 null 이면 한 번도 하지 않은 것이라, 언제 끝나는지부터 알린다. */
 internal fun arcadeDescriptionOf(best: Int?): String =
-    if (best == null) "세 번 틀릴 때까지" else "섞어서 한 판, ${arcadeBestText(best)}"
+    if (best == null) "세 번 틀릴 때까지" else "$MIX_TITLE, ${arcadeBestText(best)}"
 
 internal val Training.startText: String
     get() = when {

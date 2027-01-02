@@ -80,10 +80,14 @@ private val ArcadeQuestion.review: String
         }
     }
 
-/** 지금 [question] 의 보기 [index] 를 부르는 말. 두 화음은 이름이 없어, 소개할 때는 어떻게 들리는지로 부른다. */
-internal fun ArcadeRunUiState.labelOf(question: ChoiceQuestion, index: Int): String = when {
-    phase != Phase.INTRO || question !is ChoiceQuestion.MelodyChords -> question.labelOf(index)
-    index == question.answerIndex -> "어울린다"
+/** 지금 [question] 의 보기 [index] 를 부르는 말. */
+internal fun ArcadeRunUiState.labelOf(question: ChoiceQuestion, index: Int): String =
+    if (phase == Phase.INTRO) question.introducedLabelOf(index) else question.labelOf(index)
+
+/** 소개할 때 보기 [index] 를 부르는 말. 두 화음은 이름이 없어 어떻게 들리는지로 부른다. */
+internal fun ChoiceQuestion.introducedLabelOf(index: Int): String = when {
+    this !is ChoiceQuestion.MelodyChords -> labelOf(index)
+    index == answerIndex -> "어울린다"
     else -> "부딪친다"
 }
 

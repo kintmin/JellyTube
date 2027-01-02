@@ -47,15 +47,20 @@ internal fun ArcadeHudView(depth: Int, livesLeft: Int, onClickClose: () -> Unit,
             style = MaterialTheme.typography.headlineMedium,
             unitStyle = MaterialTheme.typography.titleMedium,
         )
-        Row(
+        AirBubbles(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .padding(end = screenHorizontalMargin)
                 .clearAndSetSemantics { contentDescription = "공기방울 ${livesLeft}개 남음" },
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            repeat(ArcadeRun.LIVES) { index -> AirBubble(isLeft = index < livesLeft) }
-        }
+            livesLeft = livesLeft,
+        )
+    }
+}
+
+@Composable
+internal fun AirBubbles(livesLeft: Int, modifier: Modifier = Modifier) {
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        repeat(ArcadeRun.LIVES) { index -> AirBubble(isLeft = index < livesLeft) }
     }
 }
 
@@ -92,6 +97,12 @@ private fun DepthTextPreview() {
     JellyTubeTheme {
         DepthText(depth = 12, style = MaterialTheme.typography.displayLarge, unitStyle = MaterialTheme.typography.headlineMedium)
     }
+}
+
+@Preview
+@Composable
+private fun AirBubblesPreview() {
+    JellyTubeTheme { AirBubbles(livesLeft = 2) }
 }
 
 @Preview

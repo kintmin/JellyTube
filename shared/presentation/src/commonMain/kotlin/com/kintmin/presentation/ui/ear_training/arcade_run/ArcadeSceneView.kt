@@ -27,7 +27,13 @@ private const val HIT_SCALE = 1.14f
 
 /** 함께하는 [creature] 의 뒤에서, 소리가 나는 동안 물결이 퍼진다. 맞히면 그동안 조금 커진다. */
 @Composable
-internal fun ArcadeSceneView(creature: SeaCreature?, isSounding: Boolean, isHit: Boolean, modifier: Modifier = Modifier) {
+internal fun ArcadeSceneView(
+    creature: SeaCreature?,
+    isSounding: Boolean,
+    isHit: Boolean,
+    modifier: Modifier = Modifier,
+    creatureRatio: Float = CREATURE_RATIO,
+) {
     val scale by animateFloatAsState(
         targetValue = if (isHit) HIT_SCALE else 1f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
@@ -43,7 +49,7 @@ internal fun ArcadeSceneView(creature: SeaCreature?, isSounding: Boolean, isHit:
         )
         if (creature != null) {
             SeaCreatureImage(
-                modifier = Modifier.fillMaxSize(CREATURE_RATIO).graphicsLayer {
+                modifier = Modifier.fillMaxSize(creatureRatio).graphicsLayer {
                     scaleX = scale
                     scaleY = scale
                 },
