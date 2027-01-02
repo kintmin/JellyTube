@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -59,15 +61,20 @@ internal fun PlayStartRow(title: String, description: String, onClick: () -> Uni
 
 /** 공부 묶음의 첫 줄. 지금 시작할 것이 없으면 [onClick] 이 null 이고, 글만 남는다. */
 @Composable
-internal fun StudyStartRow(title: String, description: String, onClick: (() -> Unit)?) = StartRow(
+internal fun StudyStartRow(title: String, description: String, more: String?, onClick: (() -> Unit)?) = StartRow(
     icon = Icons.Rounded.School,
     title = title,
     description = description,
+    more = more,
     onClick = onClick,
     startMark = { if (onClick != null) StartMark(isOnWater = false) },
 )
 
-/** 줄 전체가 시작하는 버튼 하나다. 버튼만 누를 수 있으면 그 밖을 눌렀을 때 무엇이 될지 알 수 없다. */
+/**
+ * 줄 전체가 시작하는 버튼 하나다. 버튼만 누를 수 있으면 그 밖을 눌렀을 때 무엇이 될지 알 수 없다. [more] 는 [description] 에 잇는 글로,
+ * 좁으면 통째로 다음 줄로 간다.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StartRow(
     icon: ImageVector,
@@ -75,6 +82,7 @@ private fun StartRow(
     description: String,
     onClick: (() -> Unit)?,
     startMark: @Composable () -> Unit,
+    more: String? = null,
 ) {
     Row(
         modifier = Modifier
@@ -91,7 +99,10 @@ private fun StartRow(
         )
         Column(modifier = Modifier.weight(1f)) {
             Text(text = title, style = MaterialTheme.typography.titleMedium)
-            Text(text = description, style = MaterialTheme.typography.bodyMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(text = description, style = MaterialTheme.typography.bodyMedium)
+                if (more != null) Text(text = more, style = MaterialTheme.typography.bodyMedium)
+            }
         }
         startMark()
     }
@@ -127,7 +138,7 @@ private fun PlayStartRowPreview() {
 @Preview
 @Composable
 private fun StudyStartRowPreview() {
-    JellyTubeTheme { StudyStartRow(title = "트레이닝", description = "오늘의 연습 3개", onClick = {}) }
+    JellyTubeTheme { StudyStartRow(title = "트레이닝", description = "단3도와 장3도", more = "외 2개", onClick = {}) }
 }
 
 @Preview

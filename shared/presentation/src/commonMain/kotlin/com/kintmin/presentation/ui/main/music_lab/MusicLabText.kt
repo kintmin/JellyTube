@@ -12,12 +12,11 @@ import com.kintmin.presentation.ui.ear_training.training.title
 internal fun arcadeDescriptionOf(best: Int?): String =
     if (best == null) "세 번 틀릴 때까지" else "$MIX_TITLE, ${arcadeBestText(best)}"
 
-internal val Training.startText: String
-    get() = when {
-        dailyTasks.isEmpty() -> "오늘 할 연습이 남아 있지 않습니다"
-        progresses.isEmpty() && confusedPairs.isEmpty() -> "첫 과, ${dailyTasks.first().title}"
-        else -> "오늘의 연습 ${dailyTasks.size}개"
-    }
+/** 지금 시작하면 푸는 것. */
+internal val Training.startText: String get() = dailyTasks.firstOrNull()?.title ?: "오늘 할 연습이 남아 있지 않습니다"
+
+/** 지금 시작하는 것 말고 오늘 더 남은 것. 없으면 null 이다. */
+internal val Training.moreText: String? get() = (dailyTasks.size - 1).takeIf { it > 0 }?.let { "외 ${it}개" }
 
 internal val Training.courseText: String? get() = passedTextOf(EarLesson.entries, progresses)
 

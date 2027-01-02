@@ -141,7 +141,12 @@ private fun StudyGroup(
 ) {
     val nextTask = training?.dailyTasks?.firstOrNull()
     CardRowGroup {
-        StudyStartRow(title = "트레이닝", description = training?.startText.orEmpty(), onClick = nextTask?.let { { onClickTask(it) } })
+        StudyStartRow(
+            title = "트레이닝",
+            description = training?.startText.orEmpty(),
+            more = training?.moreText,
+            onClick = nextTask?.let { { onClickTask(it) } },
+        )
         CardRowDivider()
         CardRow(icon = Icons.AutoMirrored.Rounded.MenuBook, title = COURSE_NAME, value = training?.courseText, onClick = onClickCourse)
         CardRowDivider()
