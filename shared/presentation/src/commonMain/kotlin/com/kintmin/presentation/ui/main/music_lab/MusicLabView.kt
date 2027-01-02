@@ -33,6 +33,7 @@ import com.kintmin.presentation.component.core.card.CardValueRow
 import com.kintmin.presentation.layout.SideColumnWidth
 import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.ui.ear_training.absolute_pitch.ABSOLUTE_PITCH_NAME
+import com.kintmin.presentation.ui.ear_training.training.COURSE_NAME
 import org.koin.compose.viewmodel.koinViewModel
 
 private val CARD_GAP = 12.dp
@@ -44,7 +45,7 @@ fun MusicLabView(
     navigateToArcadeRun: () -> Unit,
     navigateToAbsolutePitch: () -> Unit,
     navigateToDailyTask: (TrainingTask) -> Unit,
-    navigateToCourse: () -> Unit,
+    navigateToTraining: () -> Unit,
     navigateToWrongAnswerNote: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -59,7 +60,7 @@ fun MusicLabView(
         navigateToArcadeRun = navigateToArcadeRun,
         navigateToAbsolutePitch = navigateToAbsolutePitch,
         navigateToDailyTask = navigateToDailyTask,
-        navigateToCourse = navigateToCourse,
+        navigateToTraining = navigateToTraining,
         navigateToWrongAnswerNote = navigateToWrongAnswerNote,
     )
 }
@@ -72,7 +73,7 @@ fun MusicLabView(
     navigateToArcadeRun: () -> Unit,
     navigateToAbsolutePitch: () -> Unit,
     navigateToDailyTask: (TrainingTask) -> Unit,
-    navigateToCourse: () -> Unit,
+    navigateToTraining: () -> Unit,
     navigateToWrongAnswerNote: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -98,7 +99,7 @@ fun MusicLabView(
         StudyGroup(
             training = data.training,
             onClickTask = navigateToDailyTask,
-            onClickCourse = navigateToCourse,
+            onClickCourse = navigateToTraining,
             onClickNote = navigateToWrongAnswerNote,
         )
     }
@@ -142,7 +143,7 @@ private fun StudyGroup(
     CardRowGroup {
         StudyStartRow(title = "트레이닝", description = training?.startText.orEmpty(), onClick = nextTask?.let { { onClickTask(it) } })
         CardRowDivider()
-        CardValueRow(icon = Icons.Rounded.TableChart, title = "과정", value = training?.courseText, onClick = onClickCourse)
+        CardValueRow(icon = Icons.Rounded.TableChart, title = COURSE_NAME, value = training?.courseText, onClick = onClickCourse)
         CardRowDivider()
         CardValueRow(icon = Icons.Rounded.EditNote, title = "오답노트", value = training?.noteText, onClick = onClickNote)
     }
@@ -165,7 +166,7 @@ private fun MusicLabViewPreview() {
             navigateToArcadeRun = {},
             navigateToAbsolutePitch = {},
             navigateToDailyTask = {},
-            navigateToCourse = {},
+            navigateToTraining = {},
             navigateToWrongAnswerNote = {},
         )
     }

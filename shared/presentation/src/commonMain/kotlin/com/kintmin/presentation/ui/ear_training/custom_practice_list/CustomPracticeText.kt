@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.ear_training.practice_room
+package com.kintmin.presentation.ui.ear_training.custom_practice_list
 
 import com.kintmin.domain.ear_training.model.CustomPractice
 import com.kintmin.domain.ear_training.model.EarTestLevel
@@ -7,6 +7,8 @@ import com.kintmin.domain.ear_training.rule.choiceNames
 import com.kintmin.domain.ear_training.rule.questions
 import com.kintmin.presentation.ui.ear_training.common.kindName
 import com.kintmin.presentation.ui.ear_training.training.choiceTexts
+
+internal const val CUSTOM_PRACTICE_NAME = "직접 만든 연습"
 
 /** 목록에서 연습을 알아보게 하는 글. 묻는 소리와 푸는 조건이다. */
 internal val CustomPractice.summary: String

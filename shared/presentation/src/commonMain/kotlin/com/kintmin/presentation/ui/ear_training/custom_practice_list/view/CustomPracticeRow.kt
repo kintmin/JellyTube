@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.ear_training.practice_room.view
+package com.kintmin.presentation.ui.ear_training.custom_practice_list.view
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
@@ -21,7 +21,7 @@ import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.domain.ear_training.model.LessonQuestions
 import com.kintmin.presentation.component.core.JellyTubeDropdownMenu
 import com.kintmin.presentation.component.core.list.ActionRow
-import com.kintmin.presentation.ui.ear_training.practice_room.summary
+import com.kintmin.presentation.ui.ear_training.custom_practice_list.summary
 
 @Composable
 internal fun CustomPracticeRow(

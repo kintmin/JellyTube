@@ -5,9 +5,10 @@ import com.kintmin.domain.ear_training.model.Badge
 import com.kintmin.domain.ear_training.model.BadgeGoal
 import com.kintmin.domain.ear_training.model.EarLessonTrack
 import com.kintmin.presentation.ui.ear_training.training.label
+import com.kintmin.presentation.ui.ear_training.training.stageNameOf
 
-/** [condition] 은 무엇을 하면 받는지, [unit] 은 지금 값을, [levelUnit] 은 단계를 세는 말이다. */
-internal data class AchievementText(val name: String, val condition: String, val unit: String, val levelUnit: String = unit)
+/** [condition] 은 무엇을 하면 받는지, [unit] 은 값을 세는 말이다. */
+internal data class AchievementText(val name: String, val condition: String, val unit: String)
 
 internal val Achievement.text: AchievementText
     get() = when (this) {
@@ -33,12 +34,12 @@ internal val Achievement.text: AchievementText
 
 private fun earText(track: EarLessonTrack) = AchievementText(
     name = "${track.label}의 귀",
-    condition = "트레이닝의 ${track.label} 과를 그 단계까지 모두 통과하면 받습니다.",
+    condition = "트레이닝의 ${track.label} 과를 그 수준까지 모두 통과하면 받습니다.",
     unit = "과",
-    levelUnit = "단계",
 )
 
-internal fun Achievement.levelText(level: Int): String = grouped(level) + text.levelUnit
+/** 갈래의 업적은 [level] 이 과의 수준이다. */
+internal fun Achievement.levelText(level: Int): String = if (track == null) grouped(level) + text.unit else stageNameOf(level)
 
 internal val Badge.title: String get() = "${achievement.text.name} ${achievement.levelText(level)}"
 

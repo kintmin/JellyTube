@@ -32,7 +32,7 @@ fun dailyTasksOf(
 
     val hasLearned = progresses.values.any { dateOf(it.passedAtMillis, timeZone) == today } ||
         doneToday.any { it.mode == EarTrainingMode.LESSON && it.lesson !in progresses }
-    val newLesson = if (hasLearned) null else nextLesson(progresses)
+    val newLesson = if (hasLearned) null else nextLessonOf(EarLesson.entries, progresses)
 
     // 보기가 둘뿐인 과를 하는 날에 그 두 소리를 또 가리면 같은 연습을 두 번 한다.
     val planned = (reviews + listOfNotNull(newLesson)).map { it.questions.choiceNames?.toSet() }
@@ -45,9 +45,9 @@ fun dailyTasksOf(
     )
 }
 
-/** 새로 권하는 과. 가장 최근에 통과한 과의 다음부터 찾고, 끝까지 통과했으면 건너뛴 앞의 과로 돌아간다. */
-private fun nextLesson(progresses: Map<EarLesson, LessonProgress>): EarLesson? {
-    val latest = progresses.maxByOrNull { it.value.passedAtMillis }?.key
-    val following = if (latest == null) emptyList() else EarLesson.entries.drop(latest.ordinal + 1)
-    return (following + EarLesson.entries).firstOrNull { it !in progresses }
+/** [lessons] 에서 새로 권하는 과. 가장 최근에 통과한 과의 다음부터 찾고, 끝까지 통과했으면 건너뛴 앞의 과로 돌아간다. */
+fun nextLessonOf(lessons: List<EarLesson>, progresses: Map<EarLesson, LessonProgress>): EarLesson? {
+    val latest = lessons.filter { it in progresses }.maxByOrNull { progresses.getValue(it).passedAtMillis }
+    val following = lessons.drop(lessons.indexOf(latest) + 1)
+    return (following + lessons).firstOrNull { it !in progresses }
 }

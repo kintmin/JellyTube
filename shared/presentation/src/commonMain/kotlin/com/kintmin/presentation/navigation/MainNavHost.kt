@@ -61,6 +61,8 @@ import com.kintmin.presentation.ui.ear_training.choice_exam_run.navigation.choic
 import com.kintmin.presentation.ui.ear_training.choice_exam_run.navigation.navigateToChoiceExamRunScreen
 import com.kintmin.presentation.ui.ear_training.custom_practice_edit.navigation.customPracticeEditScreen
 import com.kintmin.presentation.ui.ear_training.custom_practice_edit.navigation.navigateToCustomPracticeEditScreen
+import com.kintmin.presentation.ui.ear_training.custom_practice_list.navigation.customPracticeListScreen
+import com.kintmin.presentation.ui.ear_training.custom_practice_list.navigation.navigateToCustomPracticeListScreen
 import com.kintmin.presentation.ui.ear_training.custom_practice_run.navigation.customPracticeRunScreen
 import com.kintmin.presentation.ui.ear_training.custom_practice_run.navigation.navigateToCustomPracticeRunScreen
 import com.kintmin.presentation.ui.ear_training.ear_statistics.navigation.earStatisticsScreen
@@ -68,8 +70,6 @@ import com.kintmin.presentation.ui.ear_training.ear_statistics.navigation.naviga
 import com.kintmin.presentation.ui.ear_training.lesson.navigation.LessonScreenRoute
 import com.kintmin.presentation.ui.ear_training.lesson.navigation.lessonScreen
 import com.kintmin.presentation.ui.ear_training.lesson.navigation.navigateToLessonScreen
-import com.kintmin.presentation.ui.ear_training.practice_room.navigation.navigateToPracticeRoomScreen
-import com.kintmin.presentation.ui.ear_training.practice_room.navigation.practiceRoomScreen
 import com.kintmin.presentation.ui.ear_training.sea_creature.navigation.navigateToSeaCreatureScreen
 import com.kintmin.presentation.ui.ear_training.sea_creature.navigation.seaCreatureScreen
 import com.kintmin.presentation.ui.ear_training.training.navigation.navigateToTrainingScreen
@@ -77,6 +77,8 @@ import com.kintmin.presentation.ui.ear_training.training.navigation.trainingScre
 import com.kintmin.presentation.ui.ear_training.training_run.navigation.TrainingRunScreenRoute
 import com.kintmin.presentation.ui.ear_training.training_run.navigation.navigateToTrainingRunScreen
 import com.kintmin.presentation.ui.ear_training.training_run.navigation.trainingRunScreen
+import com.kintmin.presentation.ui.ear_training.training_track.navigation.navigateToTrainingTrackScreen
+import com.kintmin.presentation.ui.ear_training.training_track.navigation.trainingTrackScreen
 import com.kintmin.presentation.ui.ear_training.wrong_answer_note.navigation.navigateToWrongAnswerNoteScreen
 import com.kintmin.presentation.ui.ear_training.wrong_answer_note.navigation.wrongAnswerNoteScreen
 import com.kintmin.presentation.ui.file_share_receive.navigation.fileShareReceiveScreen
@@ -251,7 +253,7 @@ fun MainNavHost(
             navigateToDailyTask = { task ->
                 navController.navigateToDailyTask(task, singleTopRestoring)
             },
-            navigateToCourse = {
+            navigateToTraining = {
                 navController.navigateToTrainingScreen(singleTopRestoring)
             },
             navigateToWrongAnswerNote = {
@@ -480,15 +482,21 @@ fun MainNavHost(
         )
         trainingScreen(
             navigateToBack = { navController.popBackStack() },
-            navigateToDailyTask = { task ->
-                navController.navigateToDailyTask(task, singleTopRestoring)
+            navigateToTrack = { track ->
+                navController.navigateToTrainingTrackScreen(track, singleTopRestoring)
             },
-            navigateToWrongAnswerNote = {
-                navController.navigateToWrongAnswerNoteScreen(singleTopRestoring)
+            navigateToExam = { stage ->
+                navController.navigateToChoiceExamRunScreen(stage, singleTopRestoring)
             },
-            navigateToPracticeRoom = {
-                navController.navigateToPracticeRoomScreen(singleTopRestoring)
+            navigateToCustomPracticeList = {
+                navController.navigateToCustomPracticeListScreen(singleTopRestoring)
             },
+            navigateToStatistics = {
+                navController.navigateToEarStatisticsScreen(singleTopRestoring)
+            },
+        )
+        trainingTrackScreen(
+            navigateToBack = { navController.popBackStack() },
             navigateToLesson = { lesson ->
                 navController.navigateToLessonScreen(lesson, isDaily = false, singleTopRestoring)
             },
@@ -510,19 +518,13 @@ fun MainNavHost(
                 navController.navigateToTrainingRunScreen(task, isDaily = false, singleTopRestoring)
             },
         )
-        practiceRoomScreen(
+        customPracticeListScreen(
             navigateToBack = { navController.popBackStack() },
             navigateToPracticeRun = { createdAtMillis ->
                 navController.navigateToCustomPracticeRunScreen(createdAtMillis, singleTopRestoring)
             },
             navigateToPracticeEdit = { createdAtMillis ->
                 navController.navigateToCustomPracticeEditScreen(createdAtMillis, singleTopRestoring)
-            },
-            navigateToExam = { stage ->
-                navController.navigateToChoiceExamRunScreen(stage, singleTopRestoring)
-            },
-            navigateToStatistics = {
-                navController.navigateToEarStatisticsScreen(singleTopRestoring)
             },
         )
         customPracticeEditScreen(

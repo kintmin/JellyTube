@@ -4,7 +4,11 @@ import com.kintmin.domain.ear_training.model.EarLesson
 import com.kintmin.domain.ear_training.model.EarLessonTrack
 
 /** [task] 는 무엇을 듣고 어떻게 답하는지, [source] 는 배우는 차례를 어디서 본떴는지다. */
-internal data class EarLessonText(val title: String, val task: String, val source: String)
+internal data class EarLessonText(val title: String, val task: String, val source: String) {
+
+    /** 목록에 적는 출처. 어느 나라의 무엇인지는 과에 들어가면 보인다. */
+    val shortSource: String get() = source.replace(RCM, "RCM").replace(ABRSM, "ABRSM").replace(AP, "AP")
+}
 
 private const val RCM = "캐나다 급수 시험 RCM"
 private const val ABRSM = "영국 급수 시험 ABRSM"
@@ -134,14 +138,34 @@ internal val EarLessonTrack.label: String
         EarLessonTrack.DEGREE -> "계이름"
         EarLessonTrack.HARMONY -> "화성"
         EarLessonTrack.RHYTHM -> "리듬"
-        EarLessonTrack.MELODY -> "선율"
+        EarLessonTrack.MELODY -> "멜로디"
     }
 
-/** 그 단계의 과를 마치면 알아듣게 되는 것. */
-internal fun stageGoalOf(stage: Int): String = when (stage) {
-    1 -> "밝은 화음과 어두운 화음, 장조의 일곱 음, 셋과 넷을 알아듣습니다."
-    2 -> "다섯 가지 음정과 단조의 음을 알아듣고, 옆 음으로 움직이는 한 마디를 적습니다."
-    3 -> "아홉 가지 음정과 첫 7화음을 알아듣고, 뛰는 음과 당김음이 있는 한 마디를 적습니다."
-    4 -> "열두 음정과 네 화음의 진행, 베이스의 움직임을 알아듣습니다."
-    else -> "7화음 다섯 종류와 다른 조로 향하는 화음, 단조의 진행, 5박자와 7박자까지 알아듣습니다."
+/** 그 갈래가 기르는 귀. */
+internal val EarLessonTrack.description: String
+    get() = when (this) {
+        EarLessonTrack.INTERVAL -> "두 음 사이의 거리를 알아듣는 귀"
+        EarLessonTrack.CHORD -> "함께 울린 소리의 종류를 가리는 귀"
+        EarLessonTrack.DEGREE -> "조 안에서 음이 맡은 자리를 듣는 귀"
+        EarLessonTrack.HARMONY -> "화음이 이어지고 끝나는 길을 따라가는 귀"
+        EarLessonTrack.RHYTHM -> "박을 세고 소리 난 자리를 짚는 귀"
+        EarLessonTrack.MELODY -> "멜로디를 기억하고 옮겨 적는 귀"
+    }
+
+/** 과의 수준을 부르는 말. 본뜬 급수도 숫자로 세므로, 숫자로 부르면 그 급수로 읽힌다. */
+internal fun stageNameOf(stage: Int): String = when (stage) {
+    1 -> "입문"
+    2 -> "초급"
+    3 -> "중급"
+    4 -> "고급"
+    else -> "심화"
+}
+
+/** 음정의 과가 그 수준에서 본뜬 RCM 의 단계. */
+internal fun rcmRangeOf(stage: Int): String = when (stage) {
+    1 -> "1~2"
+    2 -> "3~4"
+    3 -> "5~6"
+    4 -> "7~8"
+    else -> "8~10"
 }

@@ -17,6 +17,7 @@ import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.presentation.ui.ear_training.choice_exam_run.ChoiceExamRunIntent
 import com.kintmin.presentation.ui.ear_training.choice_exam_run.ChoiceExamRunUiState
 import com.kintmin.presentation.ui.ear_training.choice_exam_run.answeredWith
+import com.kintmin.presentation.ui.ear_training.choice_exam_run.choiceExamNameOf
 import com.kintmin.presentation.ui.ear_training.choice_exam_run.examQuestionsOf
 import com.kintmin.presentation.ui.ear_training.choice_exam_run.resultText
 import com.kintmin.presentation.ui.ear_training.common.EarResultScaffold
@@ -24,7 +25,6 @@ import com.kintmin.presentation.ui.ear_training.common.GrownLengthView
 import com.kintmin.presentation.ui.ear_training.common.NewBadgesView
 import com.kintmin.presentation.ui.ear_training.common.ResultActionBar
 import com.kintmin.presentation.ui.ear_training.common.question.answerNames
-import com.kintmin.presentation.ui.ear_training.practice_room.choiceExamNameOf
 
 @Composable
 internal fun ChoiceExamResultView(

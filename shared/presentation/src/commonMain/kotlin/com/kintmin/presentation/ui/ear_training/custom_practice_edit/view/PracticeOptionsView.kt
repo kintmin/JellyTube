@@ -28,8 +28,8 @@ import com.kintmin.presentation.component.core.text_field.UnderlineTextField
 import com.kintmin.presentation.ui.ear_training.common.label
 import com.kintmin.presentation.ui.ear_training.custom_practice_edit.CustomPracticeDraft
 import com.kintmin.presentation.ui.ear_training.custom_practice_edit.CustomPracticeEditIntent
-import com.kintmin.presentation.ui.ear_training.practice_room.listenLimitLabelOf
-import com.kintmin.presentation.ui.ear_training.practice_room.playingLabel
+import com.kintmin.presentation.ui.ear_training.custom_practice_list.listenLimitLabelOf
+import com.kintmin.presentation.ui.ear_training.custom_practice_list.playingLabel
 import com.kintmin.presentation.ui.ear_training.training.choiceTexts
 
 @Composable

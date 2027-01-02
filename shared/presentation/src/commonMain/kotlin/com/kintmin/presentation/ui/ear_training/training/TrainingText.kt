@@ -3,6 +3,9 @@ package com.kintmin.presentation.ui.ear_training.training
 import com.kintmin.domain.ear_training.model.TrainingGoal
 import com.kintmin.domain.ear_training.model.TrainingTask
 
+/** 배우는 차례를 보는 곳의 이름. */
+internal const val COURSE_NAME = "과정"
+
 internal val TrainingTask.title: String
     get() = when (this) {
         is TrainingTask.Lesson, is TrainingTask.Review -> lesson.text.title
