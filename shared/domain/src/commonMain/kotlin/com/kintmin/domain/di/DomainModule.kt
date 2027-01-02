@@ -231,6 +231,7 @@ val domainModule: Module = module {
     factoryOf(::RecordAnsweredQuestionUseCase)
     factoryOf(::RecordPassedTrainingUseCase)
     factoryOf(::FetchTrainingFlowUseCase)
+    factoryOf(::FetchWrongAnswerNoteFlowUseCase)
     factoryOf(::FetchArcadeBestFlowUseCase)
     factoryOf(::FetchLastArcadeGameUseCase)
     factoryOf(::FetchSeaCreatureGrowthFlowUseCase)

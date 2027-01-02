@@ -3,11 +3,11 @@ package com.kintmin.presentation.ui.ear_training.wrong_answer_note
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -15,45 +15,35 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import com.kintmin.designsystem.theme.JellyTubeButtonColors
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
-import com.kintmin.domain.ear_training.model.ConfusedPair
-import com.kintmin.domain.ear_training.model.EarInterval
-import com.kintmin.domain.ear_training.model.EarLesson
 import com.kintmin.domain.ear_training.model.TrainingTask
+import com.kintmin.domain.ear_training.model.WrongAnswerNote
 import com.kintmin.domain.ear_training.rule.DAYS_TO_SOLVE_PAIR
-import com.kintmin.domain.ear_training.rule.TrainingRun
-import com.kintmin.domain.ear_training.rule.choiceNames
-import com.kintmin.presentation.component.core.card.CardGrid
+import com.kintmin.presentation.component.core.card.CardRowGroup
 import com.kintmin.presentation.component.core.list.EmptyStateView
 import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
-import com.kintmin.presentation.ui.ear_training.common.SoundCard
-import com.kintmin.presentation.ui.ear_training.training.choiceTexts
-import com.kintmin.presentation.ui.ear_training.training.pairTitleOf
+import com.kintmin.presentation.ui.ear_training.common.StatisticsRow
+import com.kintmin.presentation.ui.ear_training.wrong_answer_note.view.NotedPairView
+import com.kintmin.presentation.ui.ear_training.wrong_answer_note.view.previewNotedPair
 import org.koin.compose.viewmodel.koinViewModel
 
-private val SOUND_MIN_WIDTH = 132.dp
-
 @Composable
-fun WrongAnswerNoteScreen(navigateToBack: () -> Unit, navigateToRun: (TrainingTask) -> Unit) {
+fun WrongAnswerNoteScreen(navigateToBack: () -> Unit, navigateToRun: (TrainingTask) -> Unit, navigateToStatistics: () -> Unit) {
     val viewModel = koinViewModel<WrongAnswerNoteViewModel>()
-    val data by viewModel.uiState.collectAsState()
+    // 가려진 동안 날이 바뀌면 오늘 맞힌 짝이 달라진다. 다시 보일 때 새로 읽게 한다.
+    val data by viewModel.uiState.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.sendIntent(WrongAnswerNoteIntent.OnStop) }
     WrongAnswerNoteScreen(
         navigateToBack = navigateToBack,
@@ -61,6 +51,7 @@ fun WrongAnswerNoteScreen(navigateToBack: () -> Unit, navigateToRun: (TrainingTa
             viewModel.sendIntent(WrongAnswerNoteIntent.OnStop)
             navigateToRun(it)
         },
+        navigateToStatistics = navigateToStatistics,
         data = data,
         sendIntent = viewModel::sendIntent,
     )
@@ -70,6 +61,7 @@ fun WrongAnswerNoteScreen(navigateToBack: () -> Unit, navigateToRun: (TrainingTa
 fun WrongAnswerNoteScreen(
     navigateToBack: () -> Unit,
     navigateToRun: (TrainingTask) -> Unit,
+    navigateToStatistics: () -> Unit,
     data: WrongAnswerNoteUiState,
     sendIntent: (WrongAnswerNoteIntent) -> Unit,
 ) {
@@ -77,13 +69,13 @@ fun WrongAnswerNoteScreen(
         modifier = Modifier.fillMaxSize(),
         topBar = { DetailTopAppBar(title = "오답노트", onClickBack = navigateToBack) },
     ) { innerPadding ->
-        val pairs = data.pairs ?: return@Scaffold
-        if (pairs.isEmpty()) {
+        val note = data.note ?: return@Scaffold
+        if (note.pairs.isEmpty()) {
             EmptyStateView(
                 modifier = Modifier.fillMaxSize().padding(innerPadding),
                 icon = Icons.Rounded.EditNote,
                 title = "비어 있습니다",
-                description = "서로 헷갈린 소리가 여기 모입니다.",
+                description = if (note.solvedPairCount > 0) "헷갈린 ${note.solvedPairCount}짝을 모두 뺐습니다." else "서로 헷갈린 소리가 여기 모입니다.",
             )
             return@Scaffold
         }
@@ -101,65 +93,40 @@ fun WrongAnswerNoteScreen(
                 bottom = innerPadding.calculateBottomPadding() + 24.dp,
             ),
         ) {
-            item(key = "guide") {
-                Text(
-                    modifier = Modifier.padding(bottom = 20.dp),
-                    text = "서로 헷갈린 두 소리입니다. 서로 다른 날 ${DAYS_TO_SOLVE_PAIR}번 맞히면 노트에서 빠집니다.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = JellyTubeTheme.colors.contentMuted,
+            item(key = "guide") { NoteGuide(modifier = Modifier.padding(bottom = 20.dp), note = note) }
+            itemsIndexed(items = note.pairs, key = { _, noted -> noted.pair.run { "$lesson $choices" } }) { index, noted ->
+                if (index > 0) HorizontalDivider(modifier = Modifier.padding(vertical = 20.dp))
+                NotedPairView(
+                    noted = noted,
+                    playingChoice = data.playingChoice.takeIf { data.playingPair == noted.pair },
+                    onClickSound = { sendIntent(WrongAnswerNoteIntent.OnClickSound(noted.pair, it)) },
+                    onClickSolve = { navigateToRun(TrainingTask.Pair(noted.pair.lesson, noted.pair.choices)) },
                 )
             }
-            itemsIndexed(items = pairs, key = { _, pair -> "${pair.lesson} ${pair.choices}" }) { index, pair ->
-                if (index > 0) {
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 20.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                }
-                ConfusedPairItem(
-                    pair = pair,
-                    playingChoice = data.playingChoice.takeIf { data.playingPair == pair },
-                    onClickSound = { sendIntent(WrongAnswerNoteIntent.OnClickSound(pair, it)) },
-                    onClickSolve = { navigateToRun(TrainingTask.Pair(pair.lesson, pair.choices)) },
-                )
+            item(key = "statistics") {
+                Spacer(Modifier.height(28.dp))
+                CardRowGroup { StatisticsRow(onClick = navigateToStatistics) }
             }
         }
     }
 }
 
 @Composable
-private fun ConfusedPairItem(pair: ConfusedPair, playingChoice: Int?, onClickSound: (Int) -> Unit, onClickSolve: () -> Unit) {
-    val questions = pair.lesson.questions
-    val texts = pair.choices.map { questions.choiceTexts[questions.choiceNames.orEmpty().indexOf(it)] }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+private fun NoteGuide(note: WrongAnswerNote, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (note.solvedPairCount > 0) {
             Text(
-                modifier = Modifier.semantics { heading() },
-                text = pair.lesson.pairTitleOf(pair.choices),
+                text = "${note.pairs.size + note.solvedPairCount}짝 중 ${note.solvedPairCount}짝을 뺐습니다",
                 style = MaterialTheme.typography.titleMedium,
             )
-            Text(text = pair.missText, style = MaterialTheme.typography.bodyMedium, color = JellyTubeTheme.colors.contentMuted)
         }
-        CardGrid(items = texts.withIndex().toList(), minCardWidth = SOUND_MIN_WIDTH) { (index, text), modifier ->
-            SoundCard(modifier = modifier, text = text, isSounding = index == playingChoice, onClick = { onClickSound(index) })
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                modifier = Modifier.weight(1f),
-                text = "맞힌 날 ${pair.solvedDayCount}/$DAYS_TO_SOLVE_PAIR",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            OutlinedButton(modifier = Modifier.heightIn(min = 48.dp), colors = JellyTubeButtonColors.secondary(), onClick = onClickSolve) {
-                Text("${TrainingRun.SHORT_RUN_COUNT}문제 풀기")
-            }
-        }
+        Text(
+            text = "서로 헷갈린 두 소리입니다. 서로 다른 날 ${DAYS_TO_SOLVE_PAIR}번 맞히면 노트에서 빠집니다.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = JellyTubeTheme.colors.contentMuted,
+        )
     }
 }
-
-private val previewPair = ConfusedPair(
-    lesson = EarLesson.INTERVAL_THIRD,
-    choices = listOf(EarInterval.MINOR_THIRD.name, EarInterval.MAJOR_THIRD.name),
-    missCounts = mapOf(EarInterval.MAJOR_THIRD.name to 3, EarInterval.MINOR_THIRD.name to 1),
-    solvedDayCount = 1,
-    lastMissedAtMillis = 0,
-)
 
 @Preview
 @Composable
@@ -168,7 +135,12 @@ private fun WrongAnswerNoteScreenPreview() {
         WrongAnswerNoteScreen(
             navigateToBack = {},
             navigateToRun = {},
-            data = WrongAnswerNoteUiState(pairs = listOf(previewPair), playingPair = previewPair, playingChoice = 1),
+            navigateToStatistics = {},
+            data = WrongAnswerNoteUiState(
+                note = WrongAnswerNote(pairs = listOf(previewNotedPair), solvedPairCount = 1),
+                playingPair = previewNotedPair.pair,
+                playingChoice = 1,
+            ),
             sendIntent = {},
         )
     }
@@ -176,6 +148,6 @@ private fun WrongAnswerNoteScreenPreview() {
 
 @Preview
 @Composable
-private fun ConfusedPairItemPreview() {
-    JellyTubeTheme { ConfusedPairItem(pair = previewPair, playingChoice = null, onClickSound = {}, onClickSolve = {}) }
+private fun NoteGuidePreview() {
+    JellyTubeTheme { NoteGuide(note = WrongAnswerNote(pairs = listOf(previewNotedPair), solvedPairCount = 1)) }
 }

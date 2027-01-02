@@ -517,6 +517,9 @@ fun MainNavHost(
             navigateToRun = { task ->
                 navController.navigateToTrainingRunScreen(task, isDaily = false, singleTopRestoring)
             },
+            navigateToStatistics = {
+                navController.navigateToEarStatisticsScreen(singleTopRestoring)
+            },
         )
         customPracticeListScreen(
             navigateToBack = { navController.popBackStack() },

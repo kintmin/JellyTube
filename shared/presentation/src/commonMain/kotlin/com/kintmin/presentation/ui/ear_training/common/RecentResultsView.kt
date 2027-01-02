@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.ear_training.training_run.view
+package com.kintmin.presentation.ui.ear_training.common
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement

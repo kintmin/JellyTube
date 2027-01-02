@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -38,6 +37,7 @@ import com.kintmin.presentation.component.core.card.CardRowDivider
 import com.kintmin.presentation.component.core.card.CardRowGroup
 import com.kintmin.presentation.component.core.card.CardValueRow
 import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
+import com.kintmin.presentation.ui.ear_training.common.StatisticsRow
 import com.kintmin.presentation.ui.ear_training.custom_practice_list.CUSTOM_PRACTICE_NAME
 import com.kintmin.presentation.ui.ear_training.training.view.CourseTableView
 import com.kintmin.presentation.ui.ear_training.training.view.LessonMarkSquare
@@ -105,12 +105,7 @@ fun TrainingScreen(
                     onClick = navigateToCustomPracticeList,
                 )
                 CardRowDivider()
-                CardValueRow(
-                    icon = Icons.Rounded.BarChart,
-                    title = "통계",
-                    value = "무엇을 무엇으로 들었나",
-                    onClick = navigateToStatistics,
-                )
+                StatisticsRow(onClick = navigateToStatistics)
             }
             Spacer(Modifier.height(innerPadding.calculateBottomPadding() + 8.dp))
         }

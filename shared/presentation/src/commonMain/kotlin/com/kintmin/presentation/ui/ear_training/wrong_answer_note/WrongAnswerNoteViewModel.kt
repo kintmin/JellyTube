@@ -7,7 +7,7 @@ import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.EarTestSound
 import com.kintmin.domain.ear_training.model.TrainingTask
 import com.kintmin.domain.ear_training.rule.TrainingRun
-import com.kintmin.domain.ear_training.usecase.FetchTrainingFlowUseCase
+import com.kintmin.domain.ear_training.usecase.FetchWrongAnswerNoteFlowUseCase
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.playback.MelodyPlayer
 import com.kintmin.presentation.port.playback.PlaybackController
@@ -24,13 +24,13 @@ import kotlinx.coroutines.flow.update
 class WrongAnswerNoteViewModel(
     melodyPlayer: MelodyPlayer,
     playbackController: PlaybackController,
-    fetchTrainingFlowUseCase: FetchTrainingFlowUseCase,
+    fetchWrongAnswerNoteFlowUseCase: FetchWrongAnswerNoteFlowUseCase,
 ) : ViewModel() {
 
     private val listening = MutableStateFlow(WrongAnswerNoteUiState())
 
-    val uiState: StateFlow<WrongAnswerNoteUiState> = combine(listening, fetchTrainingFlowUseCase()) { state, training ->
-        state.copy(pairs = training.confusedPairs)
+    val uiState: StateFlow<WrongAnswerNoteUiState> = combine(listening, fetchWrongAnswerNoteFlowUseCase()) { state, note ->
+        state.copy(note = note)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),

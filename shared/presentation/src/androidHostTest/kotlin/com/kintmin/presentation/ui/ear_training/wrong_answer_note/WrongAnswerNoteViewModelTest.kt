@@ -2,9 +2,10 @@ package com.kintmin.presentation.ui.ear_training.wrong_answer_note
 
 import com.kintmin.domain.ear_training.model.ConfusedPair
 import com.kintmin.domain.ear_training.model.EarLesson
-import com.kintmin.domain.ear_training.model.Training
+import com.kintmin.domain.ear_training.model.NotedPair
+import com.kintmin.domain.ear_training.model.WrongAnswerNote
 import com.kintmin.domain.ear_training.rule.choiceNames
-import com.kintmin.domain.ear_training.usecase.FetchTrainingFlowUseCase
+import com.kintmin.domain.ear_training.usecase.FetchWrongAnswerNoteFlowUseCase
 import com.kintmin.presentation.ui.ear_training.common.VirtualMelodyPlayer
 import com.kintmin.presentation.ui.ear_training.training.choiceSounds
 import com.kintmin.presentation.ui.ear_training.training.choiceTexts
@@ -35,10 +36,9 @@ class WrongAnswerNoteViewModelTest {
         ConfusedPair(lesson, choices, missCounts = mapOf(choices.first() to 1), solvedDayCount = 0, lastMissedAtMillis = 0)
     }
     private val viewModel by lazy {
-        val fetchTrainingFlow = mockk<FetchTrainingFlowUseCase> {
-            every { this@mockk.invoke() } returns flowOf(Training(emptyMap(), pairs, emptyList()))
-        }
-        WrongAnswerNoteViewModel(melodyPlayer, mockk(relaxed = true), fetchTrainingFlow)
+        val note = WrongAnswerNote(pairs.map { NotedPair(it, recentAnswers = emptyList(), isSolvedToday = false) }, solvedPairCount = 0)
+        val fetchNoteFlow = mockk<FetchWrongAnswerNoteFlowUseCase> { every { this@mockk.invoke() } returns flowOf(note) }
+        WrongAnswerNoteViewModel(melodyPlayer, mockk(relaxed = true), fetchNoteFlow)
     }
 
     @Before

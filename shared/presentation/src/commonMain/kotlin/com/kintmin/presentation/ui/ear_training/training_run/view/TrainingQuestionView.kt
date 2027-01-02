@@ -11,6 +11,7 @@ import com.kintmin.domain.ear_training.model.EarLesson
 import com.kintmin.domain.ear_training.model.TrainingTask
 import com.kintmin.domain.ear_training.rule.TrainingRun
 import com.kintmin.domain.ear_training.rule.goal
+import com.kintmin.presentation.ui.ear_training.common.RecentResultsView
 import com.kintmin.presentation.ui.ear_training.common.question.AskedQuestionScaffold
 import com.kintmin.presentation.ui.ear_training.training.title
 import com.kintmin.presentation.ui.ear_training.training_run.TrainingRunIntent

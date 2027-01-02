@@ -13,8 +13,12 @@ object WrongAnswerNoteScreenRoute
 
 fun NavController.navigateToWrongAnswerNoteScreen(navOptions: NavOptions) = navigate(WrongAnswerNoteScreenRoute, navOptions)
 
-fun NavGraphBuilder.wrongAnswerNoteScreen(navigateToBack: () -> Unit, navigateToRun: (TrainingTask) -> Unit) {
+fun NavGraphBuilder.wrongAnswerNoteScreen(
+    navigateToBack: () -> Unit,
+    navigateToRun: (TrainingTask) -> Unit,
+    navigateToStatistics: () -> Unit,
+) {
     composable<WrongAnswerNoteScreenRoute> {
-        WrongAnswerNoteScreen(navigateToBack = navigateToBack, navigateToRun = navigateToRun)
+        WrongAnswerNoteScreen(navigateToBack = navigateToBack, navigateToRun = navigateToRun, navigateToStatistics = navigateToStatistics)
     }
 }
