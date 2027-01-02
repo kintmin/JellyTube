@@ -1,6 +1,5 @@
 package com.kintmin.presentation.ui.ear_training.common
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -99,7 +98,7 @@ internal fun NewCreatureView(
                 },
             )
         }
-        Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
             timeline.seaAt?.let { seaAt ->
                 Appearing(
                     modifier = Modifier.fillMaxWidth(if (isSideBySide) .5f else 1f).padding(top = if (isSideBySide) 8.dp else 56.dp),
@@ -110,6 +109,8 @@ internal fun NewCreatureView(
                 modifier = Modifier
                     .align(if (isSideBySide) Alignment.CenterEnd else Alignment.BottomCenter)
                     .fillMaxWidth(if (isSideBySide) .5f else 1f)
+                    // 글자를 크게 키워도 위의 바다 이름까지 덮지 않고, 넘치는 글은 밀어 본다.
+                    .heightIn(max = if (isSideBySide) maxHeight else maxHeight * .56f)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = screenHorizontalMargin, vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,

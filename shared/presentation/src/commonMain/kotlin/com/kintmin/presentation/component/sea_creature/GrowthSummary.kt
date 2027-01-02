@@ -2,6 +2,8 @@ package com.kintmin.presentation.component.sea_creature
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -36,6 +38,7 @@ private const val ALMOST_MILLIMETERS = 30
 private const val READING_DELAY_SECONDS = .3f
 
 /** 이번에 얼마나 자라 어디까지 왔는지. 글과 줄자가 방울이 들어가는 때에 맞춰 는다. 줄자만 [horizontalPadding] 없이 끝까지 놓인다. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GrowthSummary(timeline: GrowthTimeline, seconds: State<Float>, horizontalPadding: Dp, modifier: Modifier = Modifier) {
     val length by remember(timeline) { derivedStateOf { timeline.lengthAt(seconds.value).roundToInt() } }
@@ -47,18 +50,20 @@ fun GrowthSummary(timeline: GrowthTimeline, seconds: State<Float>, horizontalPad
         verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth().padding(horizontal = horizontalPadding),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(modifier = Modifier.weight(1f), text = timeline.growth.creature.text.name, style = MaterialTheme.typography.titleMedium)
-            Text(text = lengthText(length), style = MaterialTheme.typography.titleLarge)
-            GrownPill(
-                modifier = Modifier.alpha(if (grown > 0) 1f else 0f),
-                millimeters = grown,
-                finalMillimeters = timeline.growth.lengthMillimeters - timeline.previous.lengthMillimeters,
-            )
+            Text(text = timeline.growth.creature.text.name, style = MaterialTheme.typography.titleMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(text = lengthText(length), style = MaterialTheme.typography.titleLarge)
+                GrownPill(
+                    modifier = Modifier.alpha(if (grown > 0) 1f else 0f),
+                    millimeters = grown,
+                    finalMillimeters = timeline.growth.lengthMillimeters - timeline.previous.lengthMillimeters,
+                )
+            }
         }
         GrowthRuler(timeline = timeline, seconds = seconds)
         Text(

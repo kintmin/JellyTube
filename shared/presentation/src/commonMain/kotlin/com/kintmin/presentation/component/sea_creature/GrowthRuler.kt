@@ -38,8 +38,7 @@ private val MILLIMETER = 4.dp
 /** 바늘의 자리. 앞으로 갈 길이 더 길게 보이게 가운데보다 왼쪽에 둔다. */
 private const val NEEDLE_RATIO = .42f
 
-/** 이보다 길면 눈금의 글이 서로 닿아 하나씩 거른다. */
-private const val LONG_LABEL_FROM = 10_000
+private val LABEL_GAP = 6.dp
 private const val GROWN_ALPHA = .34f
 
 /** 이번에 자란 만큼 눈금이 바늘 밑으로 밀리는 줄자. 생물을 만나는 자리와 사이의 표지에는 깃발이 서 있다. */
@@ -48,12 +47,19 @@ internal fun GrowthRuler(timeline: GrowthTimeline, seconds: State<Float>, modifi
     val colors = JellyTubeTheme.colors
     val accent = MaterialTheme.colorScheme.tertiary
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = colors.overlayContentSecondary)
-    val labelHeight = with(LocalDensity.current) { labelStyle.lineHeight.toDp() }
+    val density = LocalDensity.current
+    val labelHeight = with(density) { labelStyle.lineHeight.toDp() }
     val textMeasurer = rememberTextMeasurer(cacheSize = 16)
     val flagPath = remember { Path() }
     val flags = remember(timeline) {
         val creatures = listOfNotNull(timeline.growth.creature, timeline.growth.next)
         creatures.map { it.metAtMillimeters } + timeline.growth.waypoints.map { it.millimeters }
+    }
+    // 길거나 글자를 키워 서로 닿으면 하나씩 거른다.
+    val labelStep = remember(timeline, labelStyle, density) {
+        val shown = timeline.previous.lengthMillimeters / 10 * 10..timeline.growth.lengthMillimeters + 100 step 10
+        val widest = shown.maxOf { textMeasurer.measure(lengthText(it), labelStyle).size.width }
+        if (widest + with(density) { LABEL_GAP.toPx() } <= with(density) { MILLIMETER.toPx() } * 10) 10 else 20
     }
     Canvas(modifier = modifier.fillMaxWidth().height(SCALE_HEIGHT + labelHeight).clipToBounds()) {
         val length = timeline.lengthAt(seconds.value)
@@ -74,8 +80,7 @@ internal fun GrowthRuler(timeline: GrowthTimeline, seconds: State<Float>, modifi
                 else -> colors.overlayContentFaint to 9.dp
             }
             drawLine(color, Offset(x, 0f), Offset(x, height.toPx()), strokeWidth = 1.dp.toPx())
-            val isLabeled = millimeters % (if (millimeters < LONG_LABEL_FROM) 10 else 20) == 0
-            if (isLabeled) label(textMeasurer, lengthText(millimeters), labelStyle, x, scaleHeight)
+            if (millimeters % labelStep == 0) label(textMeasurer, lengthText(millimeters), labelStyle, x, scaleHeight)
         }
         flags.forEach { flag(flagPath, xOf(it.toFloat()), scaleHeight, colors.accentLight) }
         drawRect(colors.overlayContent, Offset(needle - 1.dp.toPx(), 0f), Size(2.5.dp.toPx(), scaleHeight))
