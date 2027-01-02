@@ -26,7 +26,7 @@ internal fun MeetingTimeline.whitenessAt(seconds: Float): Float {
 /** 몸에 곱할 배율. 박마다 부풀다가 한 점으로 모였다가, 작게 나타나 한 번 크게 부풀고 제 크기로 앉는다. */
 internal fun MeetingTimeline.bodyScaleAt(seconds: Float): Float {
     val since = seconds - burstAt
-    if (since < 0) return (.82f + .16f * pulseAt(seconds)) * (1 - .9f * smoothstep((since + .25f) / .2f))
+    if (since < 0) return (.78f + .16f * pulseAt(seconds)) * (1 - .9f * smoothstep((since + .25f) / .2f))
     // 새 바다가 열리고 이름이 나올 때 소리와 함께 한 번 더 부푼다.
     val sinceName = seconds - nameAt
     val again = if (seaAt != null && sinceName > 0) .07f * exp(-5 * sinceName) else 0f

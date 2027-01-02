@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -46,12 +47,15 @@ import kotlin.math.exp
 /** 몸이 놓이는 자리의 높이에 대한 너비. */
 private const val BODY_RATIO = 1 / .7f
 
+/** 더 크면 박마다 깜박이는 몸이 1초에 세 번 넘게 번쩍이는 것이 된다(WCAG 2.3.1). 넓은 화면에서도 폰에서 잰 크기를 넘지 않게 한다. */
+private val BODY_MAX_WIDTH = 300.dp
+
 /** 나타날 때 퍼지는 고리. 앞 고리보다 늦는 시간(초)이다. */
 private val RINGS = listOf(0f, .14f, .3f)
 private const val RING_SECONDS = .9f
 
 /** 더 짙으면 고리 셋이 훑는 넓이가 1초에 세 번 넘게 번쩍이는 것이 된다(WCAG 2.3.1). */
-private const val RING_ALPHA = .5f
+private const val RING_ALPHA = .36f
 private const val BURST_PLACES = 9
 
 /** [timeline] 대로 한 생물이 다음 생물로 바뀌는 바다. 몸은 [contentPadding] 안의 가운데에 놓인다. [seconds] 는 시작한 뒤로 흐른 시간이다. */
@@ -67,7 +71,7 @@ fun MeetingCreatureTank(
         ChangingSea(timeline = timeline, seconds = seconds, contentPadding = contentPadding)
         Canvas(modifier = Modifier.fillMaxSize()) { SeaPen(this, path).darken(timeline.darknessAt(seconds.value)) }
         Box(modifier = Modifier.fillMaxSize().padding(contentPadding), contentAlignment = Alignment.Center) {
-            val bodyModifier = Modifier.aspectRatio(BODY_RATIO)
+            val bodyModifier = Modifier.widthIn(max = BODY_MAX_WIDTH).aspectRatio(BODY_RATIO)
             Canvas(modifier = bodyModifier) { SeaPen(this, path).lightBehindBody(timeline, seconds.value) }
             ChangingBody(modifier = bodyModifier, timeline = timeline, seconds = seconds)
             BurstBubbles(modifier = bodyModifier, timeline = timeline, seconds = seconds)

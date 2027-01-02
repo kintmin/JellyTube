@@ -1,6 +1,7 @@
 package com.kintmin.presentation.ui.main.music_lab
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -17,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -42,6 +44,7 @@ private const val TANK_RATIO = 2.4f
 
 /** 돌아온 화면이 자리를 잡은 뒤에 자란다. */
 private val BEFORE_GROWING = 350.milliseconds
+private const val SLIDE_MILLIS = 900
 private const val RISING_MILLIS = 1600
 private val BESIDE_CREATURE = BiasAlignment(horizontalBias = .4f, verticalBias = -.3f)
 
@@ -57,6 +60,10 @@ internal fun SeaCreatureCard(
     modifier: Modifier = Modifier,
 ) {
     val shownGrowth = growth?.let { shownGrowthOf(it) }
+    // 처음 읽었거나 생물이 바뀌었으면 밀지 않는다. 0 에서 차오르거나 뒤로 밀려 보인다.
+    val progress by key(shownGrowth?.creature) {
+        animateFloatAsState(targetValue = shownGrowth?.progress ?: 0f, animationSpec = tween(SLIDE_MILLIS), label = "growth")
+    }
     Card(
         modifier = modifier,
         shape = MaterialTheme.shapes.large,
@@ -80,6 +87,7 @@ internal fun SeaCreatureCard(
             SeaCreatureStatus(
                 modifier = Modifier.weight(1f).padding(end = 8.dp),
                 growth = shownGrowth ?: SeaCreatureGrowth(),
+                progress = progress,
                 note = streak?.text,
             )
             Icon(imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)

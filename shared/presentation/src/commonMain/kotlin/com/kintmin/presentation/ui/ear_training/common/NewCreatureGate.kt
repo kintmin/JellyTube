@@ -37,6 +37,13 @@ internal fun NewCreatureGate(
     val met = if (previous == null || growth == null) emptyList() else growth.creaturesMetSince(previous)
     val next = met.firstOrNull { creature -> lastShown.let { it == null || it < creature } }
     if (next == null || growth == null || !(isFinished || isLeaving)) {
+        // 안의 화면이 묻지 않는 뒤로 가기는 여기까지 온다. 놓치면 만난 생물을 보지 못하고 나간다.
+        NavigationBackHandler(
+            state = rememberNavigationEventState(NavigationEventInfo.None),
+            isBackEnabled = next != null,
+        ) {
+            isLeaving = true
+        }
         content { if (next == null) onLeave() else isLeaving = true }
         return
     }

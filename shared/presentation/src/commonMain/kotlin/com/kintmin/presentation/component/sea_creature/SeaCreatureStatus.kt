@@ -1,7 +1,5 @@
 package com.kintmin.presentation.component.sea_creature
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -10,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -23,18 +20,16 @@ import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.presentation.extension.lengthText
 import com.kintmin.presentation.extension.text
 
-private const val SLIDE_MILLIS = 900
-
-/** [note] 는 다음 목표 옆에 덧붙이는 글이다. */
+/** [progress] 는 막대가 찬 만큼이다. [note] 는 다음 목표 옆에 덧붙이는 글이다. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SeaCreatureStatus(
     growth: SeaCreatureGrowth,
     modifier: Modifier = Modifier,
     accentColor: Color = JellyTubeProgressIndicatorDefaults.color,
+    progress: Float = growth.progress,
     note: String? = null,
 ) {
-    val progress by animateFloatAsState(targetValue = growth.progress, animationSpec = tween(SLIDE_MILLIS), label = "growth")
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FlowRow(
             modifier = Modifier.fillMaxWidth(),

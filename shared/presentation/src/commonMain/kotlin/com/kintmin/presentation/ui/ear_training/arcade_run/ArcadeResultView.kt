@@ -19,7 +19,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
@@ -30,6 +29,9 @@ import com.kintmin.domain.ear_training.model.Badge
 import com.kintmin.domain.ear_training.model.CueSound
 import com.kintmin.domain.ear_training.model.EarLesson
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
+import com.kintmin.domain.ear_training.rule.sound
+import com.kintmin.presentation.animation.rememberPlayedSeconds
+import com.kintmin.presentation.component.sea_creature.settledAt
 import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.ui.ear_training.arcade.title
 import com.kintmin.presentation.ui.ear_training.common.MissedSound
@@ -52,7 +54,18 @@ internal fun ArcadeResultView(
     modifier: Modifier = Modifier,
 ) {
     val contentModifier = modifier.padding(horizontal = screenHorizontalMargin)
-    val cards = @Composable { ResultCards(data, onStartScene, onClickMissedSound, onClickNote, onClickPractice) }
+    val timeline = remember(data.previousGrowth, data.run) { data.growthTimeline }
+    // 카드 안에 두면 화면을 돌릴 때마다 처음부터 다시 자란다.
+    val seconds = timeline?.let { rememberPlayedSeconds(duration = it.settledAt, onStart = { onStartScene(it.sound()) }) }
+    val cards = @Composable {
+        ResultCards(
+            data = data,
+            growthCard = { if (timeline != null && seconds != null) ArcadeGrowthCard(timeline, seconds, it) },
+            onClickMissedSound = onClickMissedSound,
+            onClickNote = onClickNote,
+            onClickPractice = onClickPractice,
+        )
+    }
     if (isLandscapeWindow()) {
         Row(modifier = contentModifier, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             ResultColumn(modifier = Modifier.weight(1f)) { ReachedDepth(data = data) }
@@ -79,14 +92,13 @@ private fun ResultColumn(modifier: Modifier = Modifier, content: @Composable () 
 @Composable
 private fun ResultCards(
     data: ArcadeRunUiState,
-    onStartScene: (CueSound) -> Unit,
+    growthCard: @Composable (Modifier) -> Unit,
     onClickMissedSound: (MissedSound) -> Unit,
     onClickNote: () -> Unit,
     onClickPractice: (EarLesson) -> Unit,
 ) {
     val cardModifier = Modifier.widthIn(max = CARD_MAX_WIDTH).fillMaxWidth()
-    val timeline = remember(data.previousGrowth, data.run) { data.growthTimeline }
-    if (timeline != null) ArcadeGrowthCard(modifier = cardModifier, timeline = timeline, onStartScene = onStartScene)
+    growthCard(cardModifier)
     if (data.newBadges.isNotEmpty()) {
         ResultCard(modifier = cardModifier) { NewBadgesView(modifier = Modifier.padding(20.dp), badges = data.newBadges) }
     }
@@ -128,27 +140,6 @@ private fun OnWaterButton(text: String, onClick: () -> Unit, modifier: Modifier 
     Text(text)
 }
 
-@Composable
-private fun ReachedDepth(data: ArcadeRunUiState, modifier: Modifier = Modifier) {
-    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        DepthText(
-            depth = data.run.hitCount,
-            style = MaterialTheme.typography.displayLarge,
-            unitStyle = MaterialTheme.typography.headlineMedium,
-        )
-        data.bestText?.let { Text(text = it, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) }
-    }
-}
-
-/** 한 번도 맞히지 못했으면 견줄 기록이 없다. */
-private val ArcadeRunUiState.bestText: String?
-    get() = when {
-        isNewBest -> "가장 깊이 내려갔습니다"
-        previousBest == run.hitCount && previousBest > 0 -> "최고 기록과 같습니다"
-        previousBest > 0 -> "최고 기록까지 ${previousBest - run.hitCount}m"
-        else -> null
-    }
-
 private val previewMissed = ArcadeRunUiState.of(ArcadeGame.INTERVAL)
     .copy(misses = listOf(ArcadeMiss(EarLesson.MELODY_OVER_CHORD, previewMissedSounds)))
 
@@ -174,13 +165,7 @@ private fun ArcadeResultViewPreview() {
 @Preview
 @Composable
 private fun ResultCardsPreview() {
-    JellyTubeTheme { ResultColumn { ResultCards(previewMissed, onStartScene = {}, onClickMissedSound = {}, onClickNote = {}, onClickPractice = {}) } }
-}
-
-@Preview
-@Composable
-private fun ReachedDepthPreview() {
-    JellyTubeTheme { ReachedDepth(data = ArcadeRunUiState.of(ArcadeGame.INTERVAL, hitCount = 12)) }
+    JellyTubeTheme { ResultColumn { ResultCards(previewMissed, growthCard = {}, onClickMissedSound = {}, onClickNote = {}, onClickPractice = {}) } }
 }
 
 @Preview

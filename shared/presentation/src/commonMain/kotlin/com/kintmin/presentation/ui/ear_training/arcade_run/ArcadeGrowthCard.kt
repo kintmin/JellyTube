@@ -10,27 +10,25 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
-import com.kintmin.domain.ear_training.model.CueSound
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.domain.ear_training.rule.GrowthTimeline
-import com.kintmin.domain.ear_training.rule.sound
-import com.kintmin.presentation.animation.rememberPlayedSeconds
 import com.kintmin.presentation.component.sea_creature.ApproachingCreature
 import com.kintmin.presentation.component.sea_creature.GrowingCreatureTank
 import com.kintmin.presentation.component.sea_creature.GrowthSummary
-import com.kintmin.presentation.component.sea_creature.settledAt
 
 /** 더 높이면 오답노트로 잇는 줄이 첫 화면에서 밀려난다. */
 private val TANK_HEIGHT = 112.dp
 
-/** 이번 판에서 맞힌 만큼 바다 생물이 자란다. 자라기 시작할 때 [onStartScene] 으로 낼 소리를 넘긴다. */
+/** 이번 판에서 맞힌 만큼 바다 생물이 자란다. [seconds] 는 [timeline] 을 시작한 뒤로 흐른 시간이다. */
 @Composable
-internal fun ArcadeGrowthCard(timeline: GrowthTimeline, onStartScene: (CueSound) -> Unit, modifier: Modifier = Modifier) {
-    val seconds = rememberPlayedSeconds(duration = timeline.settledAt, onStart = { onStartScene(timeline.sound()) })
+internal fun ArcadeGrowthCard(timeline: GrowthTimeline, seconds: State<Float>, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.large,
@@ -63,5 +61,5 @@ internal fun ArcadeGrowthCard(timeline: GrowthTimeline, onStartScene: (CueSound)
 private fun ArcadeGrowthCardPreview() {
     val previous = SeaCreatureGrowth(lengthMillimeters = 231)
     val timeline = GrowthTimeline.of(previous, previous.grownBy(12), hitCount = 12) ?: return
-    JellyTubeTheme { ArcadeGrowthCard(timeline = timeline, onStartScene = {}) }
+    JellyTubeTheme { ArcadeGrowthCard(timeline = timeline, seconds = remember { mutableFloatStateOf(1.2f) }) }
 }
