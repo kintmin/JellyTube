@@ -43,6 +43,7 @@ fun TrainingRunScreen(
         TrainingResultView(
             data = data,
             training = training,
+            onStartGrowing = { sendIntent(TrainingRunIntent.OnStartGrowing) },
             onClickLeave = navigateToBack,
             onClickNext = navigateToNextTask,
             onClickRestart = { sendIntent(TrainingRunIntent.OnClickRestart) },

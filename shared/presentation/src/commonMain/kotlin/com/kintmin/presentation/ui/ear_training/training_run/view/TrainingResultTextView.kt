@@ -21,7 +21,6 @@ import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.domain.ear_training.model.Training
 import com.kintmin.domain.ear_training.model.TrainingTask
 import com.kintmin.domain.ear_training.rule.TrainingRun
-import com.kintmin.presentation.ui.ear_training.common.GrownLengthView
 import com.kintmin.presentation.ui.ear_training.common.MissedSound
 import com.kintmin.presentation.ui.ear_training.common.MissedSoundsView
 import com.kintmin.presentation.ui.ear_training.common.NewBadgesView
@@ -41,8 +40,6 @@ internal fun TrainingResultTextView(
     modifier: Modifier = Modifier,
 ) {
     val text = data.resultTextIn(training)
-    val previous = data.previousGrowth
-    val growth = data.growth
     Column(
         modifier = modifier.padding(horizontal = screenHorizontalMargin),
         verticalArrangement = Arrangement.spacedBy(24.dp),
@@ -61,7 +58,6 @@ internal fun TrainingResultTextView(
                 )
             }
         }
-        if (previous != null && growth != null && growth != previous) GrownLengthView(previous = previous, growth = growth)
         if (data.newBadges.isNotEmpty()) NewBadgesView(badges = data.newBadges)
         if (data.misses.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

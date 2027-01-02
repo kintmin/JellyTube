@@ -19,6 +19,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -50,13 +51,14 @@ private val CARD_MAX_WIDTH = 480.dp
 @Composable
 internal fun ArcadeResultView(
     data: ArcadeRunUiState,
+    onStartGrowing: () -> Unit,
     onClickMissedSound: (MissedSound) -> Unit,
     onClickNote: () -> Unit,
     onClickPractice: (EarLesson) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val contentModifier = modifier.padding(horizontal = screenHorizontalMargin)
-    val cards = @Composable { ResultCards(data, onClickMissedSound, onClickNote, onClickPractice) }
+    val cards = @Composable { ResultCards(data, onStartGrowing, onClickMissedSound, onClickNote, onClickPractice) }
     if (isLandscapeWindow()) {
         Row(modifier = contentModifier, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             ResultColumn(modifier = Modifier.weight(1f)) { ReachedDepth(data = data) }
@@ -64,7 +66,7 @@ internal fun ArcadeResultView(
         }
     } else {
         ResultColumn(modifier = contentModifier) {
-            ReachedDepth(modifier = Modifier.padding(bottom = 20.dp), data = data)
+            ReachedDepth(modifier = Modifier.padding(bottom = 4.dp), data = data)
             cards()
         }
     }
@@ -74,7 +76,7 @@ internal fun ArcadeResultView(
 @Composable
 private fun ResultColumn(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Column(
-        modifier = modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(vertical = 24.dp),
+        modifier = modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) { content() }
@@ -83,16 +85,14 @@ private fun ResultColumn(modifier: Modifier = Modifier, content: @Composable () 
 @Composable
 private fun ResultCards(
     data: ArcadeRunUiState,
+    onStartGrowing: () -> Unit,
     onClickMissedSound: (MissedSound) -> Unit,
     onClickNote: () -> Unit,
     onClickPractice: (EarLesson) -> Unit,
 ) {
     val cardModifier = Modifier.widthIn(max = CARD_MAX_WIDTH).fillMaxWidth()
-    val previous = data.previousGrowth
-    val growth = data.growth
-    if (previous != null && growth != null && growth != previous) {
-        ArcadeGrowthCard(modifier = cardModifier, previous = previous, growth = growth)
-    }
+    val timeline = remember(data.previousGrowth, data.run) { data.growthTimeline }
+    if (timeline != null) ArcadeGrowthCard(modifier = cardModifier, timeline = timeline, onStartGrowing = onStartGrowing)
     if (data.newBadges.isNotEmpty()) {
         ResultCard(modifier = cardModifier) { NewBadgesView(modifier = Modifier.padding(20.dp), badges = data.newBadges) }
     }
@@ -150,7 +150,8 @@ private fun ReachedDepth(data: ArcadeRunUiState, modifier: Modifier = Modifier) 
 private val ArcadeRunUiState.bestText: String?
     get() = when {
         isNewBest -> "가장 깊이 내려갔습니다"
-        previousBest > 0 -> "최고 기록은 ${previousBest}m입니다"
+        previousBest == run.hitCount && previousBest > 0 -> "최고 기록과 같습니다"
+        previousBest > 0 -> "최고 기록까지 ${previousBest - run.hitCount}m"
         else -> null
     }
 
@@ -184,6 +185,7 @@ private fun ArcadeResultViewPreview() {
                     newBadges = listOf(Badge(Achievement.ARCADE_HIT_STREAK, level = 10)),
                     misses = listOf(ArcadeMiss(EarLesson.INTERVAL_THIRD, previewMissedSounds)),
                 ),
+            onStartGrowing = {},
             onClickMissedSound = {},
             onClickNote = {},
             onClickPractice = {},
@@ -194,7 +196,7 @@ private fun ArcadeResultViewPreview() {
 @Preview
 @Composable
 private fun ResultCardsPreview() {
-    JellyTubeTheme { ResultColumn { ResultCards(previewMissed, onClickMissedSound = {}, onClickNote = {}, onClickPractice = {}) } }
+    JellyTubeTheme { ResultColumn { ResultCards(previewMissed, onStartGrowing = {}, onClickMissedSound = {}, onClickNote = {}, onClickPractice = {}) } }
 }
 
 @Preview

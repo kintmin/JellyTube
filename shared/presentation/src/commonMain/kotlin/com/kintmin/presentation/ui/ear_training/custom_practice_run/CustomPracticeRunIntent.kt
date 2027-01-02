@@ -16,5 +16,8 @@ sealed interface CustomPracticeRunIntent {
 
     data object OnClickRestart : CustomPracticeRunIntent, ThrottledIntent
 
+    /** 끝난 뒤에 바다 생물이 자라는 것이 보이기 시작했다. */
+    data object OnStartGrowing : CustomPracticeRunIntent
+
     data object OnStop : CustomPracticeRunIntent
 }

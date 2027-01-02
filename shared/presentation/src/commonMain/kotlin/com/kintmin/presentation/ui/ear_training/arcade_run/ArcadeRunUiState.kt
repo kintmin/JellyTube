@@ -5,6 +5,7 @@ import com.kintmin.domain.ear_training.model.ArcadeStage
 import com.kintmin.domain.ear_training.model.Badge
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.domain.ear_training.rule.ArcadeRun
+import com.kintmin.domain.ear_training.rule.GrowthTimeline
 import com.kintmin.domain.ear_training.rule.arcadeStagesOf
 import com.kintmin.domain.ear_training.rule.growthMillimeters
 import com.kintmin.presentation.ui.ear_training.common.AnswerMark
@@ -38,6 +39,9 @@ data class ArcadeRunUiState(
 
     /** 이 판에서 맞힌 것까지 더해 자란 길이. */
     val growth: SeaCreatureGrowth? get() = previousGrowth?.grownBy(run.growthMillimeters)
+
+    /** 이 판에서 맞힌 만큼 자라는 차례. */
+    val growthTimeline: GrowthTimeline? get() = GrowthTimeline.of(previousGrowth, growth, run.hitCount)
 
     /** 스테이지를 섞어 낼 때는 한 번씩만 들려준다. */
     val canListenAgain: Boolean get() = phase == Phase.ASKING && !run.isMixed

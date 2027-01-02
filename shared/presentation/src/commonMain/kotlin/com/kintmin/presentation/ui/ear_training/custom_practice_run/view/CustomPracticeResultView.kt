@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -19,7 +20,6 @@ import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.domain.ear_training.model.SoundKind
 import com.kintmin.domain.ear_training.rule.questions
 import com.kintmin.presentation.ui.ear_training.common.EarResultScaffold
-import com.kintmin.presentation.ui.ear_training.common.GrownLengthView
 import com.kintmin.presentation.ui.ear_training.common.NewBadgesView
 import com.kintmin.presentation.ui.ear_training.common.ResultActionBar
 import com.kintmin.presentation.ui.ear_training.custom_practice_run.CustomPracticeRunUiState
@@ -28,9 +28,16 @@ import com.kintmin.presentation.ui.ear_training.custom_practice_run.missTexts
 import com.kintmin.presentation.ui.ear_training.custom_practice_run.resultTitle
 
 @Composable
-internal fun CustomPracticeResultView(data: CustomPracticeRunUiState, onClickLeave: () -> Unit, onClickRestart: () -> Unit) {
+internal fun CustomPracticeResultView(
+    data: CustomPracticeRunUiState,
+    onStartGrowing: () -> Unit,
+    onClickLeave: () -> Unit,
+    onClickRestart: () -> Unit,
+) {
     EarResultScaffold(
         growth = data.growth,
+        timeline = remember(data.previousGrowth, data.answers) { data.growthTimeline },
+        onStartGrowing = onStartGrowing,
         bottomBar = {
             ResultActionBar(
                 secondaryText = "한 번 더",
@@ -50,7 +57,6 @@ private fun CustomPracticeResultTextView(data: CustomPracticeRunUiState, modifie
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         Text(modifier = Modifier.semantics { heading() }, text = data.resultTitle, style = MaterialTheme.typography.headlineSmall)
-        if (data.growth != data.previousGrowth) GrownLengthView(previous = data.previousGrowth, growth = data.growth)
         if (data.newBadges.isNotEmpty()) NewBadgesView(badges = data.newBadges)
         if (data.missTexts.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -81,7 +87,7 @@ private val previewData = CustomPracticeRunUiState(
 @Preview
 @Composable
 private fun CustomPracticeResultViewPreview() {
-    JellyTubeTheme { CustomPracticeResultView(data = previewData, onClickLeave = {}, onClickRestart = {}) }
+    JellyTubeTheme { CustomPracticeResultView(data = previewData, onStartGrowing = {}, onClickLeave = {}, onClickRestart = {}) }
 }
 
 @Preview

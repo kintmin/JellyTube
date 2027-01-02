@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.ear_training.common
 
+import com.kintmin.domain.ear_training.model.CueSound
 import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.EarTestSound
 import com.kintmin.domain.melody_studio.model.MelodyScore
@@ -50,10 +51,12 @@ class EarTestPlayer(
         soundingFollower?.join()
     }
 
-    fun play(score: MelodyScore) {
+    fun play(score: MelodyScore) = play(CueSound(score))
+
+    fun play(cue: CueSound) {
         stop()
         if (playbackController.isPlaying) playbackController.pause()
-        melodyPlayer.play(score, startAtMs = 0) { null }
+        melodyPlayer.play(cue.score, startAtMs = 0) { cue.pcm }
     }
 
     fun stop() {

@@ -5,7 +5,7 @@ import com.kintmin.domain.ear_training.model.EarLesson
 import com.kintmin.domain.ear_training.model.EarTrainingMode
 
 /** 아케이드에서 하나를 맞히면 바다 생물이 자라는 길이. */
-private const val ARCADE_HIT_MILLIMETERS = 1
+const val ARCADE_HIT_MILLIMETERS = 1
 
 /**
  * 트레이닝에서 [lesson] 의 문제 하나를 맞히면 바다 생물이 자라는 길이. 과가 없는 직접 만든 연습은 쉬운 소리만 남길 수 있어 가장 낮은

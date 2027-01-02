@@ -39,6 +39,7 @@ fun CustomPracticeRunScreen(
     if (data.isFinished) {
         CustomPracticeResultView(
             data = data,
+            onStartGrowing = { sendIntent(CustomPracticeRunIntent.OnStartGrowing) },
             onClickLeave = navigateToBack,
             onClickRestart = { sendIntent(CustomPracticeRunIntent.OnClickRestart) },
         )

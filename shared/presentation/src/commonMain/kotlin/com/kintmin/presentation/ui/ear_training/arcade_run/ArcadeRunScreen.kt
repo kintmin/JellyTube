@@ -121,6 +121,7 @@ fun ArcadeRunScreen(
             data.phase == Phase.OVER -> ArcadeResultView(
                 modifier = contentModifier,
                 data = data,
+                onStartGrowing = { sendIntent(ArcadeRunIntent.OnStartGrowing) },
                 onClickMissedSound = { sendIntent(ArcadeRunIntent.OnClickMissedSound(it)) },
                 onClickNote = navigateToWrongAnswerNote,
                 onClickPractice = navigateToLesson,

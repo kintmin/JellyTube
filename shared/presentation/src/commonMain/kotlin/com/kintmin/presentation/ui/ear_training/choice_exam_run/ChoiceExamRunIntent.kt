@@ -10,6 +10,9 @@ sealed interface ChoiceExamRunIntent {
 
     data class OnAnswer(val answer: AnswerIntent) : ChoiceExamRunIntent
 
+    /** 결과에서 바다 생물이 자라는 것이 보이기 시작했다. */
+    data object OnStartGrowing : ChoiceExamRunIntent
+
     /** 결과에서 틀린 문제를 다시 듣는다. */
     data class OnClickReplay(val index: Int) : ChoiceExamRunIntent
 

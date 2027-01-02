@@ -60,7 +60,6 @@ internal fun ArcadeHeroView(data: ArcadeUiState, sceneHeight: Dp, onClickSample:
                 modifier = Modifier.weight(1f).fillMaxHeight(),
                 creature = data.creature,
                 isSounding = data.playingSample != null,
-                isHit = false,
                 creatureRatio = CREATURE_RATIO,
             )
             if (data.selected != null) {

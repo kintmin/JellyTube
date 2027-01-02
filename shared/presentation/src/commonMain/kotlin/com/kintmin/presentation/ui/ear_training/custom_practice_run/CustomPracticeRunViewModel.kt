@@ -8,6 +8,7 @@ import com.kintmin.domain.ear_training.model.AnsweredQuestion
 import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.EarTrainingMode
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
+import com.kintmin.domain.ear_training.rule.sound
 import com.kintmin.domain.ear_training.usecase.FetchCustomPracticeListFlowUseCase
 import com.kintmin.domain.ear_training.usecase.FetchNewBadgesFlowUseCase
 import com.kintmin.domain.ear_training.usecase.FetchSeaCreatureGrowthFlowUseCase
@@ -82,6 +83,7 @@ class CustomPracticeRunViewModel(
             is CustomPracticeRunIntent.OnClickListen -> listen(run, intent.part)
             is CustomPracticeRunIntent.OnAnswer -> answer(run, intent.answer)
             CustomPracticeRunIntent.OnClickRestart -> restart(run)
+            CustomPracticeRunIntent.OnStartGrowing -> run.growthTimeline?.let { player.play(it.sound()) }
             CustomPracticeRunIntent.OnStop -> interrupt(run)
         }
     }
@@ -190,6 +192,7 @@ class CustomPracticeRunViewModel(
 
     private fun restart(run: CustomPracticeRunUiState) {
         if (!run.isFinished) return
+        player.stop()
         finishing?.cancel()
         val restarted = CustomPracticeRunUiState(run.practice, startedAtMillis = nowMillis(), previousGrowth = run.growth)
         _uiState.value = restarted

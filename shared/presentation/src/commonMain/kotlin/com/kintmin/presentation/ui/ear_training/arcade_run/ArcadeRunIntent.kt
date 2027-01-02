@@ -23,6 +23,9 @@ sealed interface ArcadeRunIntent {
         override val throttleKey: Any get() = OnClickSkip
     }
 
+    /** 끝난 판에서 바다 생물이 자라는 것이 보이기 시작했다. */
+    data object OnStartGrowing : ArcadeRunIntent
+
     /** 끝난 판에서 틀린 소리를 다시 듣거나, 울리고 있으면 멈춘다. */
     data class OnClickMissedSound(val sound: MissedSound) : ArcadeRunIntent
 

@@ -9,6 +9,7 @@ import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.PassedTraining
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.domain.ear_training.rule.TrainingRun
+import com.kintmin.domain.ear_training.rule.sound
 import com.kintmin.domain.ear_training.usecase.FetchNewBadgesFlowUseCase
 import com.kintmin.domain.ear_training.usecase.FetchSeaCreatureGrowthFlowUseCase
 import com.kintmin.domain.ear_training.usecase.FetchTrainingFlowUseCase
@@ -84,6 +85,7 @@ class TrainingRunViewModel(
                 if (_uiState.value.asked.state.sounding?.part == intent.part) player.stop() else play(intent.part)
             is TrainingRunIntent.OnAnswer -> answer(intent.answer)
             TrainingRunIntent.OnClickRestart -> restart()
+            TrainingRunIntent.OnStartGrowing -> _uiState.value.growthTimeline?.let { player.play(it.sound()) }
             is TrainingRunIntent.OnClickMissedSound -> playMiss(intent.sound)
             TrainingRunIntent.OnStop -> player.stop()
         }
@@ -183,6 +185,7 @@ class TrainingRunViewModel(
     private fun restart() {
         val state = _uiState.value
         if (state.training == null) return
+        player.stop()
         finishing?.cancel()
         _uiState.value = TrainingRunUiState(
             run = TrainingRun(state.run.task),

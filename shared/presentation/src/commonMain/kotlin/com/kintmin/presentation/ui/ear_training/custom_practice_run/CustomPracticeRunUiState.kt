@@ -5,6 +5,7 @@ import com.kintmin.domain.ear_training.model.Badge
 import com.kintmin.domain.ear_training.model.CustomPractice
 import com.kintmin.domain.ear_training.model.EarTrainingMode
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
+import com.kintmin.domain.ear_training.rule.GrowthTimeline
 import com.kintmin.domain.ear_training.rule.growthMillimeters
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
 import com.kintmin.presentation.ui.ear_training.common.question.AskedQuestion
@@ -40,4 +41,7 @@ data class CustomPracticeRunUiState(
             val session = AnsweredSession(startedAtMillis, EarTrainingMode.CUSTOM_PRACTICE, lesson = null, answers.size, hitCount)
             return previousGrowth.grownBy(session.growthMillimeters)
         }
+
+    /** 이번에 맞힌 만큼 자라는 차례. */
+    val growthTimeline: GrowthTimeline? get() = GrowthTimeline.of(previousGrowth, growth, hitCount)
 }

@@ -4,6 +4,7 @@ import com.kintmin.domain.ear_training.model.Badge
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.domain.ear_training.model.Training
 import com.kintmin.domain.ear_training.model.TrainingTask
+import com.kintmin.domain.ear_training.rule.GrowthTimeline
 import com.kintmin.domain.ear_training.rule.TrainingRun
 import com.kintmin.domain.ear_training.rule.growthMillimeters
 import com.kintmin.presentation.ui.ear_training.common.MissedSound
@@ -38,6 +39,9 @@ data class TrainingRunUiState(
 
     /** 이번에 맞힌 것까지 더해 자란 길이. */
     val growth: SeaCreatureGrowth? get() = previousGrowth?.grownBy(run.growthMillimeters)
+
+    /** 이번에 맞힌 만큼 자라는 차례. */
+    val growthTimeline: GrowthTimeline? get() = GrowthTimeline.of(previousGrowth, growth, run.results.count { it })
 
     /** 오늘의 연습에서 이어서 할 것. */
     val nextTask: TrainingTask? get() = training?.dailyTasks?.firstOrNull()?.takeIf { isDaily }

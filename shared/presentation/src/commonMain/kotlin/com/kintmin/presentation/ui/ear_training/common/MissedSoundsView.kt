@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeButtonColors
@@ -92,7 +93,11 @@ private fun MissedSoundButton(text: String, isAnswer: Boolean, isPlaying: Boolea
                 imageVector = if (isPlaying) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
                 contentDescription = null,
             )
-            Text(modifier = Modifier.weight(1f), text = text, style = MaterialTheme.typography.labelLarge)
+            Text(
+                modifier = Modifier.weight(1f),
+                text = text,
+                style = MaterialTheme.typography.labelLarge.copy(lineBreak = LineBreak.Heading),
+            )
             Icon(
                 modifier = Modifier.size(16.dp),
                 imageVector = if (isAnswer) Icons.Rounded.Check else Icons.Rounded.Close,
