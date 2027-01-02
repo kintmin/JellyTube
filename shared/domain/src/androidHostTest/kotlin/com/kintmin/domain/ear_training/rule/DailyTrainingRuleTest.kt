@@ -4,6 +4,7 @@ import com.kintmin.domain.common.startOfDayMillis
 import com.kintmin.domain.ear_training.model.AnsweredSession
 import com.kintmin.domain.ear_training.model.ConfusedPair
 import com.kintmin.domain.ear_training.model.EarLesson
+import com.kintmin.domain.ear_training.model.EarLessonTrack
 import com.kintmin.domain.ear_training.model.EarTrainingMode
 import com.kintmin.domain.ear_training.model.LessonProgress
 import com.kintmin.domain.ear_training.model.TrainingTask
@@ -54,6 +55,15 @@ class DailyTrainingRuleTest {
         assertEquals(listOf(TrainingTask.Lesson(EarLesson.entries[22])), tasksOf(fromTheMiddle))
         assertEquals(listOf(TrainingTask.Lesson(EarLesson.entries[1])), tasksOf(untilTheEnd))
         assertEquals(emptyList<TrainingTask>(), tasksOf(EarLesson.entries.associateWith { passed(9, null) }))
+    }
+
+    @Test
+    fun `한 갈래 안에서 권하는 과는 다른 갈래에서 통과한 것에 밀리지 않는다`() {
+        val intervals = EarLesson.entries.filter { it.track == EarLessonTrack.INTERVAL }
+        val progresses = mapOf(intervals[2] to passed(9, null), EarLesson.entries.last() to passed(1, null))
+
+        assertEquals(intervals[3], nextLessonOf(intervals, progresses))
+        assertEquals("아무것도 통과하지 않은 갈래", intervals.first(), nextLessonOf(intervals, progresses - intervals[2]))
     }
 
     @Test
@@ -108,6 +118,25 @@ class DailyTrainingRuleTest {
             pairsOf(listOf(session(EarTrainingMode.REVIEW, EarLesson.INTERVAL_THIRD))),
         )
         assertEquals(emptyList<TrainingTask>(), pairsOf(listOf(session(EarTrainingMode.CONFUSED_PAIR, EarLesson.CHORD_TRIAD))))
+    }
+
+    @Test
+    fun `오늘 마친 연습은 같은 과를 거듭 복습해도 하나로 세고 풀다 나간 것과 어제 한 것은 세지 않는다`() {
+        val lesson = EarLesson.INTERVAL_THIRD
+        val progresses = mapOf(lesson to passed(daysAgo = 3, daysUntilReview = 0))
+        fun countAfter(vararg sessions: AnsweredSession) = doneDailyTaskCountOf(progresses, sessions.toList(), today, timeZone)
+
+        assertEquals(1, countAfter(session(EarTrainingMode.REVIEW, lesson), session(EarTrainingMode.REVIEW, lesson)))
+        assertEquals(0, countAfter(session(EarTrainingMode.REVIEW, lesson, questionCount = 1), session(EarTrainingMode.REVIEW, lesson, daysAgo = 1)))
+        assertEquals(
+            "복습과 짝과 새 과",
+            3,
+            countAfter(
+                session(EarTrainingMode.REVIEW, lesson),
+                session(EarTrainingMode.CONFUSED_PAIR, lesson),
+                session(EarTrainingMode.LESSON, EarLesson.CHORD_TRIAD),
+            ),
+        )
     }
 
     @Test

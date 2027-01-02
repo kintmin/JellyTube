@@ -8,12 +8,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
-class TrainingViewModel(
-    fetchTrainingFlowUseCase: FetchTrainingFlowUseCase,
-) : ViewModel() {
+class TrainingViewModel(fetchTrainingFlowUseCase: FetchTrainingFlowUseCase) : ViewModel() {
 
     val uiState: StateFlow<TrainingUiState> = fetchTrainingFlowUseCase()
-        .map { TrainingUiState(training = it) }
+        .map { TrainingUiState(it.progresses) }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),

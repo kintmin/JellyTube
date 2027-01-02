@@ -82,6 +82,8 @@ class ChoiceExamRunViewModel(
     private fun handleIntent(intent: ChoiceExamRunIntent) {
         val state = _uiState.value
         when (intent) {
+            is ChoiceExamRunIntent.OnStartScene -> player.play(intent.sound)
+            ChoiceExamRunIntent.OnSkipScene -> player.stop()
             is ChoiceExamRunIntent.OnClickReplay -> if (state.isFinished) replay(state, intent.index)
             ChoiceExamRunIntent.OnClickRestart -> if (state.isFinished) restart(state)
             ChoiceExamRunIntent.OnClickProceed -> if (!state.isFinished) proceed(state)

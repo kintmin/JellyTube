@@ -10,7 +10,7 @@ import kotlin.random.Random
 
 class ArcadeRunTest {
 
-    private val stages = arcadeStagesOf(game = null)
+    private val stages = mixedArcadeStages(Random(0))
 
     /** [count] 문제를 답했고 그 가운데 처음 [misses] 개를 틀린 판. */
     private fun runAfter(count: Int, misses: Int = 0): ArcadeRun =

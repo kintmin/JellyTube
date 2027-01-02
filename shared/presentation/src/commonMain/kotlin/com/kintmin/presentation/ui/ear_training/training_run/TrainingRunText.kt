@@ -13,11 +13,14 @@ import com.kintmin.presentation.ui.ear_training.training.text
 private val TrainingRunUiState.isMixing: Boolean get() = run.scoredResults.size < run.results.size && !isIntroductory
 
 internal val TrainingRunUiState.stepName: String
-    get() = when {
-        run.task !is TrainingTask.Lesson -> run.task.kindName
-        isIntroductory -> "둘 중에 고르기"
-        isMixing -> "섞어서 고르기"
-        else -> "연습"
+    get() {
+        val step = when {
+            run.task !is TrainingTask.Lesson -> run.task.kindName
+            isIntroductory -> "둘 중에 고르기"
+            isMixing -> "섞어서 고르기"
+            else -> "연습".takeIf { dailyOrder == null }
+        }
+        return listOfNotNull(dailyOrder?.run { "오늘의 연습 $order/$count" }, step).joinToString()
     }
 
 /** [isSpoken] 이면 화면 낭독기가 읽을 글이다. */

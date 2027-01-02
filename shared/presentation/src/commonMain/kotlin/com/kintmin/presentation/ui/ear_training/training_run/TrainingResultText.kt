@@ -6,11 +6,9 @@ import com.kintmin.domain.ear_training.rule.DAYS_TO_SOLVE_PAIR
 import com.kintmin.domain.ear_training.rule.LESSON_REVIEW_COUNT
 import com.kintmin.domain.ear_training.rule.goal
 import com.kintmin.presentation.ui.ear_training.training.dayTextOf
-import com.kintmin.presentation.ui.ear_training.training.pairTitleOf
 import com.kintmin.presentation.ui.ear_training.training.passText
 
 private const val TITLE_NOT_PASSED = "조금 더 연습해 봅시다"
-private const val MAX_SHOWN_PAIRS = 3
 
 internal data class TrainingResultText(val title: String, val description: String)
 
@@ -51,9 +49,3 @@ internal fun TrainingRunUiState.resultTextIn(training: Training): TrainingResult
         }
     }
 }
-
-/** 이번에 헷갈려 오답노트에 든 짝. 짝을 연습하다 틀린 것은 오답노트에서 세지 않는다. */
-internal fun TrainingRunUiState.confusedTitlesIn(training: Training): List<String> = training.confusedPairs
-    .filter { it.lastMissedAtMillis >= startedAtMillis }
-    .take(MAX_SHOWN_PAIRS)
-    .map { it.lesson.pairTitleOf(it.choices) }

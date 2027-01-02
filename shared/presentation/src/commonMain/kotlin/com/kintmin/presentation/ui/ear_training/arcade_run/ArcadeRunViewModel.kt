@@ -10,6 +10,7 @@ import com.kintmin.domain.ear_training.model.ChoiceQuestion
 import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.EarTrainingMode
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
+import com.kintmin.domain.ear_training.rule.hitSoundIn
 import com.kintmin.domain.ear_training.rule.soundOfChoice
 import com.kintmin.domain.ear_training.rule.soundOfQuestion
 import com.kintmin.domain.ear_training.rule.soundOfScale
@@ -25,6 +26,7 @@ import com.kintmin.presentation.ui.ear_training.arcade_run.ArcadeRunUiState.Phas
 import com.kintmin.presentation.ui.ear_training.arcade_run.navigation.ArcadeRunScreenRoute
 import com.kintmin.presentation.ui.ear_training.common.EarTestPlayer
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState
+import com.kintmin.presentation.ui.ear_training.common.MissedSound
 import com.kintmin.presentation.ui.ear_training.common.question.AnswerIntent
 import com.kintmin.presentation.ui.ear_training.common.question.AnswerNames
 import com.kintmin.presentation.ui.ear_training.common.question.AskedQuestion
@@ -32,6 +34,10 @@ import com.kintmin.presentation.ui.ear_training.common.question.answerNames
 import com.kintmin.presentation.ui.ear_training.common.question.answeredWith
 import com.kintmin.presentation.ui.ear_training.common.question.soundOf
 import com.kintmin.presentation.ui.ear_training.common.question.updated
+import kotlin.random.Random
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
@@ -43,9 +49,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.TimeSource
 
 class ArcadeRunViewModel(
     private val savedStateHandle: SavedStateHandle,
@@ -57,14 +60,18 @@ class ArcadeRunViewModel(
     private val recordAnsweredQuestionUseCase: RecordAnsweredQuestionUseCase,
 ) : ViewModel() {
 
+    private var startedAtMillis: Long = savedStateHandle[STARTED_AT] ?: nowMillis()
+
+    /** 섞어서 한 판의 차례를 시작한 때로 정해, 되살린 판도 같은 차례를 잇는다. */
+    private val stageRandom: Random get() = Random(startedAtMillis)
+
     private val _uiState = MutableStateFlow(savedRun())
     val uiState: StateFlow<ArcadeRunUiState> = _uiState.asStateFlow()
 
     private val player = EarTestPlayer(viewModelScope, melodyPlayer, playbackController) { sounding ->
-        _uiState.update { it.copy(sounding = sounding) }
+        _uiState.update { it.copy(sounding = sounding, playingMiss = it.playingMiss.takeIf { sounding != null }) }
     }
 
-    private var startedAtMillis: Long = savedStateHandle[STARTED_AT] ?: nowMillis()
     private var askedAt = TimeSource.Monotonic.markNow()
 
     /** 소리를 들려주며 다음으로 나아가는 일. */
@@ -90,6 +97,9 @@ class ArcadeRunViewModel(
             ArcadeRunIntent.OnClickListenAgain -> listenAgain()
             ArcadeRunIntent.OnClickSkip -> skip()
             ArcadeRunIntent.OnClickRestart -> restart()
+            is ArcadeRunIntent.OnStartScene -> player.play(intent.sound)
+            ArcadeRunIntent.OnSkipScene -> player.stop()
+            is ArcadeRunIntent.OnClickMissedSound -> playMiss(intent.sound)
             ArcadeRunIntent.OnPause -> pause()
             ArcadeRunIntent.OnResume -> resume()
             ArcadeRunIntent.OnQuit -> _uiState.update { it.copy(isPaused = false) }
@@ -126,7 +136,12 @@ class ArcadeRunViewModel(
     private fun grade(answered: ArcadeQuestion) {
         val state = _uiState.value
         if (state.isPaused || state.phase != Phase.ASKING) return
-        val graded = state.copy(run = state.run.answered(answered.isCorrect), phase = Phase.GRADED, question = answered)
+        val graded = state.copy(
+            run = state.run.answered(answered.isCorrect),
+            phase = Phase.GRADED,
+            question = answered,
+            misses = if (answered.isCorrect) state.misses else state.misses + ArcadeMiss(state.stage.lesson, answered.missedSounds()),
+        )
         _uiState.value = graded
         record(graded)
         proceed()
@@ -162,11 +177,21 @@ class ArcadeRunViewModel(
         val state = _uiState.value
         if (state.phase != Phase.OVER) return
         startedAtMillis = nowMillis()
-        _uiState.value = ArcadeRunUiState.of(state.game).copy(
+        _uiState.value = ArcadeRunUiState.of(state.game, random = stageRandom).copy(
             previousBest = maxOf(state.previousBest, state.run.hitCount),
             previousGrowth = state.growth,
         )
         proceed()
+    }
+
+    private fun playMiss(sound: MissedSound) {
+        val state = _uiState.value
+        if (state.phase != Phase.OVER) return
+        val isPlaying = state.playingMiss == sound
+        player.stop()
+        if (isPlaying) return
+        player.play(EarTestPart.SOLUTION, sound.sound)
+        _uiState.update { it.copy(playingMiss = sound) }
     }
 
     private fun pause() {
@@ -177,7 +202,10 @@ class ArcadeRunViewModel(
         savedStateHandle[STARTED_AT] = startedAtMillis
         savedStateHandle[PREVIOUS_BEST] = state.previousBest
         savedStateHandle[PREVIOUS_LENGTH] = state.previousGrowth?.lengthMillimeters
-        if (state.phase == Phase.OVER) return
+        if (state.phase == Phase.OVER) {
+            player.stop()
+            return
+        }
         stopProgress()
         _uiState.update { it.copy(isPaused = true) }
     }
@@ -194,6 +222,7 @@ class ArcadeRunViewModel(
             game = savedStateHandle.toRoute<ArcadeRunScreenRoute>().game,
             hitCount = savedStateHandle[HIT_COUNT] ?: 0,
             missCount = savedStateHandle[MISS_COUNT] ?: 0,
+            random = stageRandom,
         )
         return state.copy(
             previousBest = savedStateHandle[PREVIOUS_BEST] ?: 0,
@@ -271,6 +300,7 @@ class ArcadeRunViewModel(
     private suspend fun review() {
         val state = _uiState.value
         if (state.isCorrect) {
+            state.previousGrowth?.let { player.play(hitSoundIn(it.creature.sea)) }
             delay(SHOW_HIT)
             return
         }

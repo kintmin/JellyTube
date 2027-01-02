@@ -36,6 +36,7 @@ import com.kintmin.presentation.ui.ear_training.lesson.view.LessonInfoView
 import com.kintmin.presentation.ui.ear_training.lesson.view.LessonSoundsView
 import com.kintmin.presentation.ui.ear_training.lesson.view.hasSounds
 import com.kintmin.presentation.ui.ear_training.training.label
+import com.kintmin.presentation.ui.ear_training.training.stageNameOf
 import com.kintmin.presentation.ui.ear_training.training.text
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -68,7 +69,7 @@ fun LessonScreen(
     val topBar = @Composable {
         DetailTopAppBar(
             title = lesson.text.title,
-            overline = "${lesson.stage}단계 ${lesson.track.label}",
+            overline = "${stageNameOf(lesson.stage)} ${lesson.track.label}",
             onClickBack = navigateToBack,
         )
     }

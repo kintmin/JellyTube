@@ -7,17 +7,29 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.presentation.ui.ear_training.choice_exam_run.view.ChoiceExamQuestionView
 import com.kintmin.presentation.ui.ear_training.choice_exam_run.view.ChoiceExamResultView
 import com.kintmin.presentation.ui.ear_training.common.LeaveRunGuard
+import com.kintmin.presentation.ui.ear_training.common.NewCreatureGate
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun ChoiceExamRunScreen(navigateToBack: () -> Unit) {
+fun ChoiceExamRunScreen(navigateToBack: () -> Unit, navigateToShareCreature: (SeaCreatureGrowth) -> Unit) {
     val viewModel = koinViewModel<ChoiceExamRunViewModel>()
     val data by viewModel.uiState.collectAsState()
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.sendIntent(ChoiceExamRunIntent.OnStop) }
-    ChoiceExamRunScreen(navigateToBack = navigateToBack, data = data, sendIntent = viewModel::sendIntent)
+    NewCreatureGate(
+        previous = data.previousGrowth,
+        growth = data.growth,
+        isFinished = data.isFinished,
+        onLeave = navigateToBack,
+        onStartScene = { viewModel.sendIntent(ChoiceExamRunIntent.OnStartScene(it)) },
+        onSkipScene = { viewModel.sendIntent(ChoiceExamRunIntent.OnSkipScene) },
+        onClickShare = navigateToShareCreature,
+    ) { leave ->
+        ChoiceExamRunScreen(navigateToBack = leave, data = data, sendIntent = viewModel::sendIntent)
+    }
 }
 
 @Composable

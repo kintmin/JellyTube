@@ -250,6 +250,34 @@ class TrainingRunViewModelTest {
     }
 
     @Test
+    fun `하나를 고르는 과에서 틀린 것은 정답과 고른 답을 다시 들을 수 있고 여러 자리를 채우는 과에는 없다`() = runTest(dispatcher) {
+        EarLesson.entries.forEach { lesson ->
+            val viewModel = viewModel(TrainingTask.Lesson(lesson))
+            viewModel.answer(isCorrect = true)
+            viewModel.answer(isCorrect = false)
+
+            val misses = viewModel.state.misses
+            assertEquals("$lesson", if (lesson.questions.choiceNames == null) 0 else 1, misses.size)
+            misses.forEach { assertNotEquals("$lesson", it.answer.sound.score, it.chosen.sound.score) }
+            advanceUntilIdle()
+        }
+    }
+
+    @Test
+    fun `오늘의 연습에서 몇 번째인지는 푸는 동안과 앱이 종료됐다 열린 뒤에도 바뀌지 않는다`() = runTest(dispatcher) {
+        val savedStateHandle = SavedStateHandle()
+        val task = TrainingTask.Lesson(EarLesson.entries.first())
+        val killed = viewModel(task, isDaily = true, savedStateHandle = savedStateHandle)
+        assertEquals(DailyOrder(order = 1, count = 1), killed.state.dailyOrder)
+
+        repeat(TrainingRun.SHORT_RUN_COUNT) { killed.answer(isCorrect = false) }
+        advanceUntilIdle()
+
+        assertEquals(DailyOrder(order = 1, count = 1), viewModel(task, isDaily = true, savedStateHandle = savedStateHandle).state.dailyOrder)
+        assertNull("골라서 한 것", viewModel(task).state.dailyOrder)
+    }
+
+    @Test
     fun `기준을 넘지 못하고 끝나면 통과한 기록을 남기지 않는다`() = runTest(dispatcher) {
         val task = TrainingTask.Review(EarLesson.INTERVAL_THIRD)
         val viewModel = viewModel(task)

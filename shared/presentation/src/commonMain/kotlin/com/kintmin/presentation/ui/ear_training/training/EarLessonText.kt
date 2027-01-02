@@ -134,14 +134,25 @@ internal val EarLessonTrack.label: String
         EarLessonTrack.DEGREE -> "계이름"
         EarLessonTrack.HARMONY -> "화성"
         EarLessonTrack.RHYTHM -> "리듬"
-        EarLessonTrack.MELODY -> "선율"
+        EarLessonTrack.MELODY -> "멜로디"
     }
 
-/** 그 단계의 과를 마치면 알아듣게 되는 것. */
-internal fun stageGoalOf(stage: Int): String = when (stage) {
-    1 -> "밝은 화음과 어두운 화음, 장조의 일곱 음, 셋과 넷을 알아듣습니다."
-    2 -> "다섯 가지 음정과 단조의 음을 알아듣고, 옆 음으로 움직이는 한 마디를 적습니다."
-    3 -> "아홉 가지 음정과 첫 7화음을 알아듣고, 뛰는 음과 당김음이 있는 한 마디를 적습니다."
-    4 -> "열두 음정과 네 화음의 진행, 베이스의 움직임을 알아듣습니다."
-    else -> "7화음 다섯 종류와 다른 조로 향하는 화음, 단조의 진행, 5박자와 7박자까지 알아듣습니다."
+/** 그 갈래에서 알아듣게 되는 것. */
+internal val EarLessonTrack.description: String
+    get() = when (this) {
+        EarLessonTrack.INTERVAL -> "두 음 사이의 거리"
+        EarLessonTrack.CHORD -> "함께 울린 소리의 종류"
+        EarLessonTrack.DEGREE -> "조 안에서 음이 맡은 자리"
+        EarLessonTrack.HARMONY -> "화음이 이어지고 끝나는 길"
+        EarLessonTrack.RHYTHM -> "박자와 소리가 난 자리"
+        EarLessonTrack.MELODY -> "기억하고 옮겨 적는 가락"
+    }
+
+/** 과의 수준을 부르는 말. 본뜬 급수도 숫자로 세므로, 숫자로 부르면 그 급수로 읽힌다. */
+internal fun stageNameOf(stage: Int): String = when (stage) {
+    1 -> "입문"
+    2 -> "초급"
+    3 -> "중급"
+    4 -> "고급"
+    else -> "심화"
 }

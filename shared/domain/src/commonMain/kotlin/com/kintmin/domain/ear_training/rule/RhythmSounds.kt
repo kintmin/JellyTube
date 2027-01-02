@@ -29,6 +29,8 @@ private val RhythmLine.drumVelocity: Int get() = if (this == RhythmLine.KICK) 12
 /** 예비 박 한 마디 뒤에 문제를 들려준다. */
 val RhythmQuestion.sound: EarTestSound get() = soundOfBars(listOf(emptySet(), answer))
 
+val RhythmQuestion.soundWithoutCountIn: EarTestSound get() = soundOfBars(listOf(answer))
+
 /** 고른 답 [chosen] 과 정답을 이어 들려준다. 마디마다 예비 박이 앞선다. */
 fun RhythmQuestion.soundOfComparison(chosen: Set<RhythmHit>): EarTestSound =
     soundOfBars(listOf(emptySet(), chosen, emptySet(), answer))
@@ -55,10 +57,11 @@ private fun RhythmQuestion.soundOfBars(bars: List<Set<RhythmHit>>): EarTestSound
             ),
         ),
     )
+    val countInBars = bars.indices.filter { bars[it].isEmpty() }
     return EarTestSound(
         score = score,
-        leadInMs = score.msOf(TICKS_PER_BAR),
-        countInBars = bars.indices.filter { bars[it].isEmpty() },
+        leadInMs = if (0 in countInBars) score.msOf(TICKS_PER_BAR) else 0,
+        countInBars = countInBars,
         cellTick = cellTick,
     )
 }

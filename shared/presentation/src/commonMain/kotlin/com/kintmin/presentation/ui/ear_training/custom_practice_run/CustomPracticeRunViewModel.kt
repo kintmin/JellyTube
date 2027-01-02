@@ -82,6 +82,8 @@ class CustomPracticeRunViewModel(
             is CustomPracticeRunIntent.OnClickListen -> listen(run, intent.part)
             is CustomPracticeRunIntent.OnAnswer -> answer(run, intent.answer)
             CustomPracticeRunIntent.OnClickRestart -> restart(run)
+            is CustomPracticeRunIntent.OnStartScene -> player.play(intent.sound)
+            CustomPracticeRunIntent.OnSkipScene -> player.stop()
             CustomPracticeRunIntent.OnStop -> interrupt(run)
         }
     }
@@ -190,6 +192,7 @@ class CustomPracticeRunViewModel(
 
     private fun restart(run: CustomPracticeRunUiState) {
         if (!run.isFinished) return
+        player.stop()
         finishing?.cancel()
         val restarted = CustomPracticeRunUiState(run.practice, startedAtMillis = nowMillis(), previousGrowth = run.growth)
         _uiState.value = restarted

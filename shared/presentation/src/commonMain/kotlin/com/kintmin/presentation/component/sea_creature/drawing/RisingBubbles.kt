@@ -1,8 +1,6 @@
 package com.kintmin.presentation.component.sea_creature.drawing
 
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import kotlin.math.exp
 import kotlin.math.min
@@ -20,7 +18,6 @@ private class Bubble(val from: Offset, val size: Float, val turn: Float, val bor
 
 private const val LIFE_SECONDS = 2.8f
 private val APART = 70.milliseconds
-private val AIR = Color(0xFFE6F8FF)
 
 /** 한자리에서 나와 흔들리며 오르다 사라지는 공기방울. */
 internal class RisingBubbles {
@@ -35,7 +32,6 @@ internal class RisingBubbles {
 
     fun draw(pen: SeaPen) {
         val unit = with(pen.scope) { 1.dp.toPx() }
-        val rim = Stroke(width = unit)
         for (bubble in bubbles) {
             val age = bubble.age
             if (age !in 0f..LIFE_SECONDS) continue
@@ -45,9 +41,7 @@ internal class RisingBubbles {
             val at = bubble.from + Offset(swing, -rise) * unit
             val radius = (2 + bubble.size * 5) * min(1f, age * 7) * (1 + .3f * f) * unit
             val alpha = 1 - f * f
-            pen.dot(at, radius, AIR, alpha = .2f * alpha)
-            pen.scope.drawCircle(AIR, radius, at, alpha = .7f * alpha, style = rim)
-            pen.dot(at - Offset(radius, radius) * .36f, radius * .22f, AIR, alpha = .9f * alpha)
+            pen.airBubble(at, radius, alpha)
         }
     }
 }

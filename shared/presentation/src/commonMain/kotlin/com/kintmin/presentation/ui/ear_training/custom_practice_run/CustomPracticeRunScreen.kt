@@ -14,16 +14,27 @@ import com.kintmin.domain.ear_training.model.SoundKind
 import com.kintmin.domain.ear_training.rule.questions
 import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
 import com.kintmin.presentation.ui.ear_training.common.LeaveRunGuard
+import com.kintmin.presentation.ui.ear_training.common.NewCreatureGate
 import com.kintmin.presentation.ui.ear_training.custom_practice_run.view.CustomPracticeQuestionView
 import com.kintmin.presentation.ui.ear_training.custom_practice_run.view.CustomPracticeResultView
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun CustomPracticeRunScreen(navigateToBack: () -> Unit) {
+fun CustomPracticeRunScreen(navigateToBack: () -> Unit, navigateToShareCreature: (SeaCreatureGrowth) -> Unit) {
     val viewModel = koinViewModel<CustomPracticeRunViewModel>()
     val data by viewModel.uiState.collectAsState()
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.sendIntent(CustomPracticeRunIntent.OnStop) }
-    CustomPracticeRunScreen(navigateToBack = navigateToBack, data = data, sendIntent = viewModel::sendIntent)
+    NewCreatureGate(
+        previous = data?.previousGrowth,
+        growth = data?.growth,
+        isFinished = data?.isFinished == true,
+        onLeave = navigateToBack,
+        onStartScene = { viewModel.sendIntent(CustomPracticeRunIntent.OnStartScene(it)) },
+        onSkipScene = { viewModel.sendIntent(CustomPracticeRunIntent.OnSkipScene) },
+        onClickShare = navigateToShareCreature,
+    ) { leave ->
+        CustomPracticeRunScreen(navigateToBack = leave, data = data, sendIntent = viewModel::sendIntent)
+    }
 }
 
 @Composable
@@ -39,6 +50,7 @@ fun CustomPracticeRunScreen(
     if (data.isFinished) {
         CustomPracticeResultView(
             data = data,
+            onStartScene = { sendIntent(CustomPracticeRunIntent.OnStartScene(it)) },
             onClickLeave = navigateToBack,
             onClickRestart = { sendIntent(CustomPracticeRunIntent.OnClickRestart) },
         )

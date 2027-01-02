@@ -1,15 +1,18 @@
 package com.kintmin.domain.ear_training.rule
 
+import com.kintmin.domain.ear_training.model.ChoiceAnswer
 import com.kintmin.domain.ear_training.model.ConfusedPair
 import com.kintmin.domain.ear_training.model.EarLesson
 import com.kintmin.domain.ear_training.model.EarTrainingMode
 import com.kintmin.domain.ear_training.model.PassedTraining
+import com.kintmin.domain.ear_training.model.SoundKind
 import com.kintmin.domain.ear_training.model.TrainingTask
 import com.kintmin.domain.ear_training.model.WrongAnswer
+import com.kintmin.domain.ear_training.model.WrongAnswerNote
+import kotlin.time.Duration.Companion.days
 import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import kotlin.time.Duration.Companion.days
 
 class ConfusedPairRuleTest {
 
@@ -130,6 +133,50 @@ class ConfusedPairRuleTest {
         val practiced = wrong(2, "MAJOR_THIRD", "MINOR_THIRD", mode = EarTrainingMode.CONFUSED_PAIR)
 
         assertEquals(pairsOf(wrongAnswers, listOf(solved(1))), pairsOf(wrongAnswers + practiced, listOf(solved(1))))
+    }
+
+    private fun noteOf(
+        wrongAnswers: List<WrongAnswer>,
+        solved: List<PassedTraining> = emptyList(),
+        answers: List<ChoiceAnswer> = emptyList(),
+        today: Int = 0,
+    ): WrongAnswerNote =
+        wrongAnswerNoteOf(wrongAnswers, solved, answers, dateOf(today.days.inWholeMilliseconds, TimeZone.UTC), TimeZone.UTC)
+
+    @Test
+    fun `짝마다 두 소리 가운데 하나를 듣고 답한 것을 최근의 것만 오래된 차례로 돌아본다`() {
+        fun answer(at: Int, heard: String, chosen: String, kind: SoundKind = SoundKind.INTERVAL) =
+            ChoiceAnswer(at.toLong(), kind, heard, chosen, elapsedMillis = 0)
+
+        val old = answer(at = 0, heard = "MAJOR_THIRD", chosen = "MINOR_THIRD")
+        val recent = List(RECENT_ANSWER_COUNT) { answer(at = it + 1, heard = thirds[it % 2], chosen = "PERFECT_FIFTH") }
+        val others = listOf(answer(at = 99, heard = "PERFECT_FIFTH", chosen = "MAJOR_THIRD"), answer(at = 99, heard = "MAJOR_THIRD", chosen = "MAJOR_THIRD", SoundKind.CHORD_KIND))
+
+        val note = noteOf(listOf(wrong(0, "MAJOR_THIRD", "MINOR_THIRD")), answers = (recent + old + others).shuffled())
+
+        assertEquals(recent, note.pairs.single().recentAnswers)
+    }
+
+    @Test
+    fun `오늘 맞혔어도 그 뒤에 다시 헷갈리면 오늘 맞힌 것으로 보지 않는다`() {
+        val missed = wrong(0, "MAJOR_THIRD", "MINOR_THIRD")
+        val missedAgain = missed.copy(answeredAtMillis = solved(5).passedAtMillis + 1)
+
+        assertEquals(true, noteOf(listOf(missed), listOf(solved(5)), today = 5).pairs.single().isSolvedToday)
+        assertEquals(false, noteOf(listOf(missed), listOf(solved(4)), today = 5).pairs.single().isSolvedToday)
+        assertEquals(false, noteOf(listOf(missed, missedAgain), listOf(solved(5)), today = 5).pairs.single().isSolvedToday)
+    }
+
+    @Test
+    fun `지금 빠져 있는 짝만 뺀 것으로 센다`() {
+        val solved = (1..DAYS_TO_SOLVE_PAIR).map { solved(it) }
+        val missed = listOf(wrong(0, "MAJOR_THIRD", "MINOR_THIRD"), wrong(0, "MAJOR", "MINOR", EarLesson.CHORD_TRIAD))
+
+        val note = noteOf(missed, solved)
+        val returned = noteOf(missed + wrong(20, "MAJOR_THIRD", "MINOR_THIRD"), solved)
+
+        assertEquals(listOf(1, 1), listOf(note.pairs.size, note.solvedPairCount))
+        assertEquals("다시 헷갈렸다", listOf(2, 0), listOf(returned.pairs.size, returned.solvedPairCount))
     }
 
     @Test

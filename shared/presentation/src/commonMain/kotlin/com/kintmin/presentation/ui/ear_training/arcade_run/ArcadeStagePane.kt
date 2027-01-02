@@ -2,6 +2,7 @@ package com.kintmin.presentation.ui.ear_training.arcade_run
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -18,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeButtonColors
@@ -25,6 +27,9 @@ import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.domain.ear_training.model.ChoiceQuestion
 import com.kintmin.domain.ear_training.model.EarTestStep
+import com.kintmin.musictheory.Pitch
+import com.kintmin.presentation.component.piano.PianoKeyLayout
+import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.ui.ear_training.arcade_run.ArcadeRunUiState.Phase
 import com.kintmin.presentation.ui.ear_training.common.ListeningSteps
 import com.kintmin.presentation.ui.ear_training.common.ListeningStepsView
@@ -42,12 +47,25 @@ internal fun ArcadeStagePane(
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         ArcadeHudView(depth = data.run.hitCount, livesLeft = data.run.livesLeft, onClickClose = onClickClose)
         Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            ArcadeSceneView(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                creature = data.previousGrowth?.creature,
-                isSounding = data.sounding != null,
-                isHit = data.phase == Phase.GRADED && data.isCorrect,
-            )
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                val creature = data.previousGrowth?.creature
+                val secondsSinceHit = rememberSecondsSinceHit(data.run.hitCount)
+                ArcadeSceneView(
+                    modifier = Modifier.fillMaxSize(),
+                    creature = creature,
+                    isSounding = data.sounding != null,
+                    scale = { hitSwellAt(secondsSinceHit.value) },
+                )
+                if (creature != null) {
+                    ArcadeHitView(
+                        modifier = Modifier.fillMaxSize(),
+                        seconds = secondsSinceHit,
+                        sea = creature.sea,
+                        // 고르는 쪽이 세로에서는 아래, 가로에서는 오른쪽에 있다.
+                        from = if (isLandscapeWindow()) Offset(1f, .5f) else Offset(data.question.answerPosition, 1f),
+                    )
+                }
+            }
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = screenHorizontalMargin),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -84,6 +102,18 @@ private fun StageButton(isReplay: Boolean, text: String, onClick: () -> Unit) {
         Text(text = text)
     }
 }
+
+/** 정답을 누르는 자리의 가로 위치. 답하는 자리의 너비에 대한 비율이다. */
+private val ArcadeQuestion.answerPosition: Float
+    get() = when (this) {
+        is ArcadeQuestion.Grid -> .5f
+        is ArcadeQuestion.Choice -> when (val question = question) {
+            is ChoiceQuestion.Pitches ->
+                PianoKeyLayout(range = 0 until Pitch.SEMITONES_PER_OCTAVE, width = 1f).centerOf(question.keys[question.answerIndex])
+
+            else -> (question.answerIndex + .5f) / question.choiceNames.size
+        }
+    }
 
 /** 음을 맞히는 문제는 소개와 풀이에서 이 차례로 울리지 않는다. */
 private val ArcadeRunUiState.showsSteps: Boolean

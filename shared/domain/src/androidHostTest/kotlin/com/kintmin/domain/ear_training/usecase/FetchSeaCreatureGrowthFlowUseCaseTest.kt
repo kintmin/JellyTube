@@ -14,7 +14,6 @@ import com.kintmin.domain.ear_training.model.TrainingTask
 import com.kintmin.domain.ear_training.repository.AnsweredQuestionRepository
 import com.kintmin.domain.ear_training.rule.ArcadeRun
 import com.kintmin.domain.ear_training.rule.TrainingRun
-import com.kintmin.domain.ear_training.rule.arcadeStagesOf
 import com.kintmin.domain.ear_training.rule.growthMillimeters
 import io.mockk.every
 import io.mockk.mockk
@@ -47,7 +46,7 @@ class FetchSeaCreatureGrowthFlowUseCaseTest {
 
     @Test
     fun `판이 끝났을 때 보여 준 길이만큼 기록에서도 자란다`() = runTest {
-        val run = ArcadeRun(arcadeStagesOf(game = null), hitCount = 7, missCount = 3)
+        val run = ArcadeRun(stages = emptyList(), hitCount = 7, missCount = 3)
         val shown = growthOf().grownBy(run.growthMillimeters).grownBy(run.growthMillimeters)
 
         val recorded = growthOf(

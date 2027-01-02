@@ -31,6 +31,9 @@ import com.kintmin.presentation.component.sea_creature.drawing.water
 /** 갓 만난 생물의 크기. 다음 생물에 가까워질수록 자리를 가득 채운다. */
 private const val NEWCOMER_SCALE = .78f
 
+/** 자란 만큼의 크기. 자리에 대한 비율이다. */
+internal val SeaCreatureGrowth.tankScale: Float get() = lerp(NEWCOMER_SCALE, 1f, progress)
+
 private const val BUBBLES_ON_TOUCH = 5
 private const val NEXT_BUBBLE_MILLIS = 130L
 
@@ -46,7 +49,7 @@ fun SeaCreatureTank(
     creature = growth.creature,
     modifier = modifier,
     contentPadding = contentPadding,
-    scale = lerp(NEWCOMER_SCALE, 1f, growth.progress),
+    scale = growth.tankScale,
     hasWater = hasWater,
     isTouchable = isTouchable,
 )

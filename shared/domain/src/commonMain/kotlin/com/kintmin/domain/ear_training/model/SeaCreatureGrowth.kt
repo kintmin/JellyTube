@@ -18,6 +18,10 @@ data class SeaCreatureGrowth(val lengthMillimeters: Int = SeaCreature.entries.fi
 
     fun hasMet(creature: SeaCreature): Boolean = lengthMillimeters >= creature.metAtMillimeters
 
+    /** [previous] 에서 여기까지 자라며 새로 만난 생물. 한 번에 여럿을 지나기도 한다. */
+    fun creaturesMetSince(previous: SeaCreatureGrowth): List<SeaCreature> =
+        SeaCreature.entries.filter { hasMet(it) && !previous.hasMet(it) }
+
     fun grownBy(millimeters: Int): SeaCreatureGrowth =
         copy(lengthMillimeters = (lengthMillimeters + millimeters).coerceAtMost(FULL_GROWN_MILLIMETERS))
 

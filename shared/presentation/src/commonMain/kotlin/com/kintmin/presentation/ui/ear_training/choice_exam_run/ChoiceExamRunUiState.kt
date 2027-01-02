@@ -4,6 +4,7 @@ import com.kintmin.domain.ear_training.model.AnsweredSession
 import com.kintmin.domain.ear_training.model.Badge
 import com.kintmin.domain.ear_training.model.EarTrainingMode
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
+import com.kintmin.domain.ear_training.rule.GrowthTimeline
 import com.kintmin.domain.ear_training.rule.choiceExamScoreOf
 import com.kintmin.domain.ear_training.rule.growthMillimeters
 
@@ -45,4 +46,6 @@ data class ChoiceExamRunUiState(
             )
             return previousGrowth?.grownBy(session.growthMillimeters)
         }
+
+    val growthTimeline: GrowthTimeline? get() = GrowthTimeline.of(previousGrowth, growth, correctCount)
 }

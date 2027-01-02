@@ -6,7 +6,10 @@ import com.kintmin.presentation.ui.ear_training.common.kindName
 import com.kintmin.presentation.ui.ear_training.common.question.answerNames
 import com.kintmin.presentation.ui.ear_training.common.question.statusTitle
 import com.kintmin.presentation.ui.ear_training.training.nameOf
+import com.kintmin.presentation.ui.ear_training.training.stageNameOf
 import com.kintmin.presentation.ui.ear_training.training.text
+
+internal fun choiceExamNameOf(stage: Int): String = "${stageNameOf(stage)} 시험"
 
 internal val ChoiceExamRunUiState.statusTitle: String
     get() = when {

@@ -65,11 +65,11 @@ import com.kintmin.presentation.ui.ear_training.custom_practice_run.navigation.c
 import com.kintmin.presentation.ui.ear_training.custom_practice_run.navigation.navigateToCustomPracticeRunScreen
 import com.kintmin.presentation.ui.ear_training.ear_statistics.navigation.earStatisticsScreen
 import com.kintmin.presentation.ui.ear_training.ear_statistics.navigation.navigateToEarStatisticsScreen
+import com.kintmin.presentation.ui.ear_training.exam_and_practice.navigation.examAndPracticeScreen
+import com.kintmin.presentation.ui.ear_training.exam_and_practice.navigation.navigateToExamAndPracticeScreen
 import com.kintmin.presentation.ui.ear_training.lesson.navigation.LessonScreenRoute
 import com.kintmin.presentation.ui.ear_training.lesson.navigation.lessonScreen
 import com.kintmin.presentation.ui.ear_training.lesson.navigation.navigateToLessonScreen
-import com.kintmin.presentation.ui.ear_training.practice_room.navigation.navigateToPracticeRoomScreen
-import com.kintmin.presentation.ui.ear_training.practice_room.navigation.practiceRoomScreen
 import com.kintmin.presentation.ui.ear_training.sea_creature.navigation.navigateToSeaCreatureScreen
 import com.kintmin.presentation.ui.ear_training.sea_creature.navigation.seaCreatureScreen
 import com.kintmin.presentation.ui.ear_training.training.navigation.navigateToTrainingScreen
@@ -77,6 +77,8 @@ import com.kintmin.presentation.ui.ear_training.training.navigation.trainingScre
 import com.kintmin.presentation.ui.ear_training.training_run.navigation.TrainingRunScreenRoute
 import com.kintmin.presentation.ui.ear_training.training_run.navigation.navigateToTrainingRunScreen
 import com.kintmin.presentation.ui.ear_training.training_run.navigation.trainingRunScreen
+import com.kintmin.presentation.ui.ear_training.training_track.navigation.navigateToTrainingTrackScreen
+import com.kintmin.presentation.ui.ear_training.training_track.navigation.trainingTrackScreen
 import com.kintmin.presentation.ui.ear_training.wrong_answer_note.navigation.navigateToWrongAnswerNoteScreen
 import com.kintmin.presentation.ui.ear_training.wrong_answer_note.navigation.wrongAnswerNoteScreen
 import com.kintmin.presentation.ui.file_share_receive.navigation.fileShareReceiveScreen
@@ -245,11 +247,20 @@ fun MainNavHost(
             navigateToArcadeRun = {
                 navController.navigateToArcadeRunScreen(game = null, singleTopRestoring)
             },
+            navigateToAbsolutePitch = {
+                navController.navigateToAbsolutePitchScreen(singleTopRestoring)
+            },
+            navigateToDailyTask = { task ->
+                navController.navigateToDailyTask(task, singleTopRestoring)
+            },
             navigateToTraining = {
                 navController.navigateToTrainingScreen(singleTopRestoring)
             },
-            navigateToAbsolutePitch = {
-                navController.navigateToAbsolutePitchScreen(singleTopRestoring)
+            navigateToWrongAnswerNote = {
+                navController.navigateToWrongAnswerNoteScreen(singleTopRestoring)
+            },
+            navigateToExamAndPractice = {
+                navController.navigateToExamAndPracticeScreen(singleTopRestoring)
             },
             navigateToPlaylistTrack = { playlistId, audioMediaId, isBasePlaylist ->
                 navController.navigateToPlaylistDetailScreen(
@@ -471,18 +482,21 @@ fun MainNavHost(
             navigateToLesson = { lesson ->
                 navController.navigateToLessonScreen(lesson, isDaily = false, singleTopRestoring)
             },
-        )
-        trainingScreen(
-            navigateToBack = { navController.popBackStack() },
-            navigateToDailyTask = { task ->
-                navController.navigateToDailyTask(task, singleTopRestoring)
-            },
             navigateToWrongAnswerNote = {
                 navController.navigateToWrongAnswerNoteScreen(singleTopRestoring)
             },
-            navigateToPracticeRoom = {
-                navController.navigateToPracticeRoomScreen(singleTopRestoring)
+            navigateToShareCreature = { growth ->
+                navController.navigateToSeaCreatureScreen(singleTopRestoring, growth, isSharing = true)
             },
+        )
+        trainingScreen(
+            navigateToBack = { navController.popBackStack() },
+            navigateToTrack = { track ->
+                navController.navigateToTrainingTrackScreen(track, singleTopRestoring)
+            },
+        )
+        trainingTrackScreen(
+            navigateToBack = { navController.popBackStack() },
             navigateToLesson = { lesson ->
                 navController.navigateToLessonScreen(lesson, isDaily = false, singleTopRestoring)
             },
@@ -503,20 +517,20 @@ fun MainNavHost(
             navigateToRun = { task ->
                 navController.navigateToTrainingRunScreen(task, isDaily = false, singleTopRestoring)
             },
+            navigateToStatistics = {
+                navController.navigateToEarStatisticsScreen(singleTopRestoring)
+            },
         )
-        practiceRoomScreen(
+        examAndPracticeScreen(
             navigateToBack = { navController.popBackStack() },
+            navigateToExam = { stage ->
+                navController.navigateToChoiceExamRunScreen(stage, singleTopRestoring)
+            },
             navigateToPracticeRun = { createdAtMillis ->
                 navController.navigateToCustomPracticeRunScreen(createdAtMillis, singleTopRestoring)
             },
             navigateToPracticeEdit = { createdAtMillis ->
                 navController.navigateToCustomPracticeEditScreen(createdAtMillis, singleTopRestoring)
-            },
-            navigateToExam = { stage ->
-                navController.navigateToChoiceExamRunScreen(stage, singleTopRestoring)
-            },
-            navigateToStatistics = {
-                navController.navigateToEarStatisticsScreen(singleTopRestoring)
             },
         )
         customPracticeEditScreen(
@@ -524,9 +538,15 @@ fun MainNavHost(
         )
         customPracticeRunScreen(
             navigateToBack = { navController.popBackStack() },
+            navigateToShareCreature = { growth ->
+                navController.navigateToSeaCreatureScreen(singleTopRestoring, growth, isSharing = true)
+            },
         )
         choiceExamRunScreen(
             navigateToBack = { navController.popBackStack() },
+            navigateToShareCreature = { growth ->
+                navController.navigateToSeaCreatureScreen(singleTopRestoring, growth, isSharing = true)
+            },
         )
         earStatisticsScreen(
             navigateToBack = { navController.popBackStack() },
@@ -541,6 +561,12 @@ fun MainNavHost(
                         launchSingleTop = true
                     },
                 )
+            },
+            navigateToWrongAnswerNote = {
+                navController.navigateToWrongAnswerNoteScreen(singleTopRestoring)
+            },
+            navigateToShareCreature = { growth ->
+                navController.navigateToSeaCreatureScreen(singleTopRestoring, growth, isSharing = true)
             },
         )
         absolutePitchScreen(

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -17,14 +18,13 @@ import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.presentation.ui.ear_training.choice_exam_run.ChoiceExamRunIntent
 import com.kintmin.presentation.ui.ear_training.choice_exam_run.ChoiceExamRunUiState
 import com.kintmin.presentation.ui.ear_training.choice_exam_run.answeredWith
+import com.kintmin.presentation.ui.ear_training.choice_exam_run.choiceExamNameOf
 import com.kintmin.presentation.ui.ear_training.choice_exam_run.examQuestionsOf
 import com.kintmin.presentation.ui.ear_training.choice_exam_run.resultText
 import com.kintmin.presentation.ui.ear_training.common.EarResultScaffold
-import com.kintmin.presentation.ui.ear_training.common.GrownLengthView
 import com.kintmin.presentation.ui.ear_training.common.NewBadgesView
 import com.kintmin.presentation.ui.ear_training.common.ResultActionBar
 import com.kintmin.presentation.ui.ear_training.common.question.answerNames
-import com.kintmin.presentation.ui.ear_training.practice_room.choiceExamNameOf
 
 @Composable
 internal fun ChoiceExamResultView(
@@ -34,6 +34,8 @@ internal fun ChoiceExamResultView(
 ) {
     EarResultScaffold(
         growth = data.growth,
+        timeline = remember(data.previousGrowth, data.questions) { data.growthTimeline },
+        onStartScene = { sendIntent(ChoiceExamRunIntent.OnStartScene(it)) },
         bottomBar = {
             ResultActionBar(
                 secondaryText = "한 번 더",
@@ -57,8 +59,6 @@ internal fun ChoiceExamResultView(
 
 @Composable
 private fun ScoreView(data: ChoiceExamRunUiState, modifier: Modifier = Modifier) {
-    val previous = data.previousGrowth
-    val growth = data.growth
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(24.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
@@ -69,7 +69,6 @@ private fun ScoreView(data: ChoiceExamRunUiState, modifier: Modifier = Modifier)
             Text(text = data.resultText, style = MaterialTheme.typography.bodyLarge, color = JellyTubeTheme.colors.contentSubtle)
         }
         ExamKindScoresView(questions = data.questions)
-        if (previous != null && growth != null && growth != previous) GrownLengthView(previous = previous, growth = growth)
         if (data.newBadges.isNotEmpty()) NewBadgesView(badges = data.newBadges)
     }
 }

@@ -5,6 +5,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.ear_training.choice_exam_run.ChoiceExamRunIntent
 import com.kintmin.presentation.ui.ear_training.choice_exam_run.ChoiceExamRunUiState
+import com.kintmin.presentation.ui.ear_training.choice_exam_run.choiceExamNameOf
 import com.kintmin.presentation.ui.ear_training.choice_exam_run.examQuestionsOf
 import com.kintmin.presentation.ui.ear_training.choice_exam_run.proceedText
 import com.kintmin.presentation.ui.ear_training.choice_exam_run.statusDescription
@@ -13,7 +14,6 @@ import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
 import com.kintmin.presentation.ui.ear_training.common.QuestionProgressView
 import com.kintmin.presentation.ui.ear_training.common.kindName
 import com.kintmin.presentation.ui.ear_training.common.question.AskedQuestionScaffold
-import com.kintmin.presentation.ui.ear_training.practice_room.choiceExamNameOf
 
 /** 한 문제를 듣고 답하는 화면. 다시 듣는 버튼이 없고, 맞고 틀린 것을 알리지 않는다. */
 @Composable
