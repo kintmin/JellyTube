@@ -16,24 +16,24 @@ import kotlinx.coroutines.currentCoroutineContext
 private const val NANOS_PER_SECOND = 1e9f
 
 /**
- * 처음 보인 뒤로 흐른 시간(초). [duration] 에 닿으면 멈춘다. 다른 화면에 다녀왔거나 기기에서 애니메이션을 껐으면 처음부터 [duration]
- * 이라 끝난 모습이 보인다. [onStart] 는 처음 보일 때 한 번만 부른다. 값 대신 State 를 돌려줘 그리는 자리에서 읽으면 다시 구성되지
- * 않는다.
+ * 처음 보인 뒤로 흐른 시간(초). [duration] 에 닿으면 멈춘다. 건너뛰었거나([isSkipped]), 다른 화면에 다녀왔거나, 기기에서 애니메이션을
+ * 껐으면 곧바로 [duration] 이라 끝난 모습이 보인다. [onStart] 는 흐르기 시작할 때 한 번만 부른다. 값 대신 State 를 돌려줘 그리는
+ * 자리에서 읽으면 다시 구성되지 않는다.
  */
 @Composable
-fun rememberPlayedSeconds(duration: Float, onStart: () -> Unit = {}): State<Float> {
+fun rememberPlayedSeconds(duration: Float, isSkipped: Boolean = false, onStart: () -> Unit = {}): State<Float> {
     var isPlayed by rememberSaveable { mutableStateOf(false) }
     val seconds = remember { mutableFloatStateOf(if (isPlayed) duration else 0f) }
-    LaunchedEffect(Unit) {
-        if (isPlayed) return@LaunchedEffect
-        isPlayed = true
-        onStart()
-        if (currentCoroutineContext()[MotionDurationScale]?.scaleFactor != 0f) {
+    LaunchedEffect(isSkipped) {
+        if (!isPlayed && !isSkipped && currentCoroutineContext()[MotionDurationScale]?.scaleFactor != 0f) {
+            isPlayed = true
+            onStart()
             val startedAt = withFrameNanos { it }
             while (seconds.floatValue < duration) {
                 withFrameNanos { seconds.floatValue = ((it - startedAt) / NANOS_PER_SECOND).coerceAtMost(duration) }
             }
         }
+        isPlayed = true
         seconds.floatValue = duration
     }
     return seconds

@@ -14,6 +14,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
+import com.kintmin.domain.ear_training.model.CueSound
 import com.kintmin.domain.ear_training.model.CustomPractice
 import com.kintmin.domain.ear_training.model.EarInterval
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
@@ -30,14 +31,14 @@ import com.kintmin.presentation.ui.ear_training.custom_practice_run.resultTitle
 @Composable
 internal fun CustomPracticeResultView(
     data: CustomPracticeRunUiState,
-    onStartGrowing: () -> Unit,
+    onStartScene: (CueSound) -> Unit,
     onClickLeave: () -> Unit,
     onClickRestart: () -> Unit,
 ) {
     EarResultScaffold(
         growth = data.growth,
         timeline = remember(data.previousGrowth, data.answers) { data.growthTimeline },
-        onStartGrowing = onStartGrowing,
+        onStartScene = onStartScene,
         bottomBar = {
             ResultActionBar(
                 secondaryText = "한 번 더",
@@ -87,7 +88,7 @@ private val previewData = CustomPracticeRunUiState(
 @Preview
 @Composable
 private fun CustomPracticeResultViewPreview() {
-    JellyTubeTheme { CustomPracticeResultView(data = previewData, onStartGrowing = {}, onClickLeave = {}, onClickRestart = {}) }
+    JellyTubeTheme { CustomPracticeResultView(data = previewData, onStartScene = {}, onClickLeave = {}, onClickRestart = {}) }
 }
 
 @Preview

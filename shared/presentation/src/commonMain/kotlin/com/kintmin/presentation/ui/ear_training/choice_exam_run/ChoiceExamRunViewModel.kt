@@ -8,7 +8,6 @@ import com.kintmin.domain.ear_training.model.AnsweredQuestion
 import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.EarTrainingMode
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
-import com.kintmin.domain.ear_training.rule.sound
 import com.kintmin.domain.ear_training.usecase.FetchChoiceExamBestFlowUseCase
 import com.kintmin.domain.ear_training.usecase.FetchNewBadgesFlowUseCase
 import com.kintmin.domain.ear_training.usecase.FetchSeaCreatureGrowthFlowUseCase
@@ -83,7 +82,8 @@ class ChoiceExamRunViewModel(
     private fun handleIntent(intent: ChoiceExamRunIntent) {
         val state = _uiState.value
         when (intent) {
-            ChoiceExamRunIntent.OnStartGrowing -> state.growthTimeline?.let { player.play(it.sound()) }
+            is ChoiceExamRunIntent.OnStartScene -> player.play(intent.sound)
+            ChoiceExamRunIntent.OnSkipScene -> player.stop()
             is ChoiceExamRunIntent.OnClickReplay -> if (state.isFinished) replay(state, intent.index)
             ChoiceExamRunIntent.OnClickRestart -> if (state.isFinished) restart(state)
             ChoiceExamRunIntent.OnClickProceed -> if (!state.isFinished) proceed(state)

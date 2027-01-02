@@ -482,6 +482,9 @@ fun MainNavHost(
             navigateToWrongAnswerNote = {
                 navController.navigateToWrongAnswerNoteScreen(singleTopRestoring)
             },
+            navigateToShareCreature = { growth ->
+                navController.navigateToSeaCreatureScreen(singleTopRestoring, growth, isSharing = true)
+            },
         )
         trainingScreen(
             navigateToBack = { navController.popBackStack() },
@@ -538,9 +541,15 @@ fun MainNavHost(
         )
         customPracticeRunScreen(
             navigateToBack = { navController.popBackStack() },
+            navigateToShareCreature = { growth ->
+                navController.navigateToSeaCreatureScreen(singleTopRestoring, growth, isSharing = true)
+            },
         )
         choiceExamRunScreen(
             navigateToBack = { navController.popBackStack() },
+            navigateToShareCreature = { growth ->
+                navController.navigateToSeaCreatureScreen(singleTopRestoring, growth, isSharing = true)
+            },
         )
         earStatisticsScreen(
             navigateToBack = { navController.popBackStack() },
@@ -558,6 +567,9 @@ fun MainNavHost(
             },
             navigateToWrongAnswerNote = {
                 navController.navigateToWrongAnswerNoteScreen(singleTopRestoring)
+            },
+            navigateToShareCreature = { growth ->
+                navController.navigateToSeaCreatureScreen(singleTopRestoring, growth, isSharing = true)
             },
         )
         absolutePitchScreen(

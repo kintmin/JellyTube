@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.ear_training.arcade_run
 
+import com.kintmin.domain.ear_training.model.CueSound
 import com.kintmin.domain.ear_training.model.RhythmHit
 import com.kintmin.presentation.mvi.ThrottledIntent
 import com.kintmin.presentation.ui.ear_training.common.MissedSound
@@ -23,8 +24,10 @@ sealed interface ArcadeRunIntent {
         override val throttleKey: Any get() = OnClickSkip
     }
 
-    /** 끝난 판에서 바다 생물이 자라는 것이 보이기 시작했다. */
-    data object OnStartGrowing : ArcadeRunIntent
+    /** 마치거나 그만둘 때 바다 생물이 자라거나 바뀌는 연출이 보이기 시작했다. 그림에 맞춰 [sound] 를 낸다. */
+    data class OnStartScene(val sound: CueSound) : ArcadeRunIntent
+
+    data object OnSkipScene : ArcadeRunIntent
 
     /** 끝난 판에서 틀린 소리를 다시 듣거나, 울리고 있으면 멈춘다. */
     data class OnClickMissedSound(val sound: MissedSound) : ArcadeRunIntent

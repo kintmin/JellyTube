@@ -8,7 +8,6 @@ import com.kintmin.domain.ear_training.model.AnsweredQuestion
 import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.EarTrainingMode
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
-import com.kintmin.domain.ear_training.rule.sound
 import com.kintmin.domain.ear_training.usecase.FetchCustomPracticeListFlowUseCase
 import com.kintmin.domain.ear_training.usecase.FetchNewBadgesFlowUseCase
 import com.kintmin.domain.ear_training.usecase.FetchSeaCreatureGrowthFlowUseCase
@@ -83,7 +82,8 @@ class CustomPracticeRunViewModel(
             is CustomPracticeRunIntent.OnClickListen -> listen(run, intent.part)
             is CustomPracticeRunIntent.OnAnswer -> answer(run, intent.answer)
             CustomPracticeRunIntent.OnClickRestart -> restart(run)
-            CustomPracticeRunIntent.OnStartGrowing -> run.growthTimeline?.let { player.play(it.sound()) }
+            is CustomPracticeRunIntent.OnStartScene -> player.play(intent.sound)
+            CustomPracticeRunIntent.OnSkipScene -> player.stop()
             CustomPracticeRunIntent.OnStop -> interrupt(run)
         }
     }

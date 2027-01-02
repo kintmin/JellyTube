@@ -35,7 +35,7 @@ internal fun ChoiceExamResultView(
     EarResultScaffold(
         growth = data.growth,
         timeline = remember(data.previousGrowth, data.questions) { data.growthTimeline },
-        onStartGrowing = { sendIntent(ChoiceExamRunIntent.OnStartGrowing) },
+        onStartScene = { sendIntent(ChoiceExamRunIntent.OnStartScene(it)) },
         bottomBar = {
             ResultActionBar(
                 secondaryText = "한 번 더",

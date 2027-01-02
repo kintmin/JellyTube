@@ -6,6 +6,7 @@ import androidx.navigation.NavOptions
 import androidx.navigation.compose.composable
 import com.kintmin.domain.ear_training.model.EarLesson
 import com.kintmin.domain.ear_training.model.EarTrainingMode
+import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.domain.ear_training.model.TrainingTask
 import com.kintmin.presentation.ui.ear_training.training_run.TrainingRunScreen
 import kotlinx.serialization.Serializable
@@ -36,12 +37,14 @@ fun NavGraphBuilder.trainingRunScreen(
     navigateToBack: () -> Unit,
     navigateToNextTask: (TrainingTask) -> Unit,
     navigateToWrongAnswerNote: () -> Unit,
+    navigateToShareCreature: (SeaCreatureGrowth) -> Unit,
 ) {
     composable<TrainingRunScreenRoute> {
         TrainingRunScreen(
             navigateToBack = navigateToBack,
             navigateToNextTask = navigateToNextTask,
             navigateToWrongAnswerNote = navigateToWrongAnswerNote,
+            navigateToShareCreature = navigateToShareCreature,
         )
     }
 }

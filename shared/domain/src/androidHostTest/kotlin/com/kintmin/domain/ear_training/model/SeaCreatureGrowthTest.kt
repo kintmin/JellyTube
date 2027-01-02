@@ -40,4 +40,20 @@ class SeaCreatureGrowthTest {
         assertEquals(1f, grown.progress, 0f)
         assertNull(grown.next)
     }
+
+    @Test
+    fun `한 번에 여럿을 지나면 지난 차례대로 모두 새로 만난다`() {
+        val (_, first, second) = SeaCreature.entries
+        val previous = SeaCreatureGrowth(first.metAtMillimeters - 1)
+        val growth = SeaCreatureGrowth(second.metAtMillimeters)
+
+        assertEquals(listOf(first, second), growth.creaturesMetSince(previous))
+    }
+
+    @Test
+    fun `이미 만난 생물은 더 자라도 새로 만나지 않는다`() = SeaCreature.entries.forEach { creature ->
+        val met = SeaCreatureGrowth(creature.metAtMillimeters)
+
+        assertEquals(emptyList<SeaCreature>(), met.grownBy(1).creaturesMetSince(met))
+    }
 }

@@ -58,17 +58,17 @@ private const val SEA_HEIGHT_RATIO = .56f
 private val MIN_SEA_HEIGHT = 160.dp
 
 @Composable
-fun SeaCreatureScreen(navigateToBack: () -> Unit) {
+fun SeaCreatureScreen(navigateToBack: () -> Unit, isSharing: Boolean) {
     val viewModel = koinViewModel<SeaCreatureViewModel>()
     val data by viewModel.uiState.collectAsState()
-    SeaCreatureScreen(navigateToBack = navigateToBack, data = data)
+    SeaCreatureScreen(navigateToBack = navigateToBack, data = data, isSharingAtFirst = isSharing)
 }
 
 @Composable
-fun SeaCreatureScreen(navigateToBack: () -> Unit, data: SeaCreatureUiState) {
+fun SeaCreatureScreen(navigateToBack: () -> Unit, data: SeaCreatureUiState, isSharingAtFirst: Boolean = false) {
     var openedCreature by rememberSaveable { mutableStateOf<SeaCreature?>(null) }
     var openedAchievement by rememberSaveable { mutableStateOf<Achievement?>(null) }
-    var isSharing by rememberSaveable { mutableStateOf(false) }
+    var isSharing by rememberSaveable { mutableStateOf(isSharingAtFirst) }
     val isSideBySide = isLandscapeWindow()
     val scrim = JellyTubeTheme.colors.overlayScrim
     val scrollState = rememberScrollState()

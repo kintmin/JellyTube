@@ -9,25 +9,42 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.ear_training.model.EarLesson
+import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.domain.ear_training.model.TrainingTask
 import com.kintmin.domain.ear_training.rule.TrainingRun
 import com.kintmin.presentation.ui.ear_training.common.LeaveRunGuard
+import com.kintmin.presentation.ui.ear_training.common.NewCreatureGate
 import com.kintmin.presentation.ui.ear_training.training_run.view.TrainingQuestionView
 import com.kintmin.presentation.ui.ear_training.training_run.view.TrainingResultView
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun TrainingRunScreen(navigateToBack: () -> Unit, navigateToNextTask: (TrainingTask) -> Unit, navigateToWrongAnswerNote: () -> Unit) {
+fun TrainingRunScreen(
+    navigateToBack: () -> Unit,
+    navigateToNextTask: (TrainingTask) -> Unit,
+    navigateToWrongAnswerNote: () -> Unit,
+    navigateToShareCreature: (SeaCreatureGrowth) -> Unit,
+) {
     val viewModel = koinViewModel<TrainingRunViewModel>()
     val data by viewModel.uiState.collectAsState()
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.sendIntent(TrainingRunIntent.OnStop) }
-    TrainingRunScreen(
-        navigateToBack = navigateToBack,
-        navigateToNextTask = navigateToNextTask,
-        navigateToWrongAnswerNote = navigateToWrongAnswerNote,
-        data = data,
-        sendIntent = viewModel::sendIntent,
-    )
+    NewCreatureGate(
+        previous = data.previousGrowth,
+        growth = data.growth,
+        isFinished = data.training != null,
+        onLeave = navigateToBack,
+        onStartScene = { viewModel.sendIntent(TrainingRunIntent.OnStartScene(it)) },
+        onSkipScene = { viewModel.sendIntent(TrainingRunIntent.OnSkipScene) },
+        onClickShare = navigateToShareCreature,
+    ) { leave ->
+        TrainingRunScreen(
+            navigateToBack = leave,
+            navigateToNextTask = navigateToNextTask,
+            navigateToWrongAnswerNote = navigateToWrongAnswerNote,
+            data = data,
+            sendIntent = viewModel::sendIntent,
+        )
+    }
 }
 
 @Composable
@@ -43,7 +60,7 @@ fun TrainingRunScreen(
         TrainingResultView(
             data = data,
             training = training,
-            onStartGrowing = { sendIntent(TrainingRunIntent.OnStartGrowing) },
+            onStartScene = { sendIntent(TrainingRunIntent.OnStartScene(it)) },
             onClickLeave = navigateToBack,
             onClickNext = navigateToNextTask,
             onClickRestart = { sendIntent(TrainingRunIntent.OnClickRestart) },

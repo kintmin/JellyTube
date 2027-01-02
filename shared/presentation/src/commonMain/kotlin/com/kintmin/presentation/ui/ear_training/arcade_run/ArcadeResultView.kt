@@ -1,12 +1,10 @@
 package com.kintmin.presentation.ui.ear_training.arcade_run
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -15,7 +13,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,17 +22,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.designsystem.theme.JellyTubeButtonColors
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.domain.ear_training.model.Achievement
 import com.kintmin.domain.ear_training.model.ArcadeGame
 import com.kintmin.domain.ear_training.model.Badge
+import com.kintmin.domain.ear_training.model.CueSound
 import com.kintmin.domain.ear_training.model.EarLesson
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
-import com.kintmin.presentation.component.core.BottomActionBar
-import com.kintmin.presentation.component.core.BottomActionBarDefaults
-import com.kintmin.presentation.component.core.BottomActionButton
 import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.ui.ear_training.arcade.title
 import com.kintmin.presentation.ui.ear_training.common.MissedSound
@@ -51,14 +45,14 @@ private val CARD_MAX_WIDTH = 480.dp
 @Composable
 internal fun ArcadeResultView(
     data: ArcadeRunUiState,
-    onStartGrowing: () -> Unit,
+    onStartScene: (CueSound) -> Unit,
     onClickMissedSound: (MissedSound) -> Unit,
     onClickNote: () -> Unit,
     onClickPractice: (EarLesson) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val contentModifier = modifier.padding(horizontal = screenHorizontalMargin)
-    val cards = @Composable { ResultCards(data, onStartGrowing, onClickMissedSound, onClickNote, onClickPractice) }
+    val cards = @Composable { ResultCards(data, onStartScene, onClickMissedSound, onClickNote, onClickPractice) }
     if (isLandscapeWindow()) {
         Row(modifier = contentModifier, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             ResultColumn(modifier = Modifier.weight(1f)) { ReachedDepth(data = data) }
@@ -85,14 +79,14 @@ private fun ResultColumn(modifier: Modifier = Modifier, content: @Composable () 
 @Composable
 private fun ResultCards(
     data: ArcadeRunUiState,
-    onStartGrowing: () -> Unit,
+    onStartScene: (CueSound) -> Unit,
     onClickMissedSound: (MissedSound) -> Unit,
     onClickNote: () -> Unit,
     onClickPractice: (EarLesson) -> Unit,
 ) {
     val cardModifier = Modifier.widthIn(max = CARD_MAX_WIDTH).fillMaxWidth()
     val timeline = remember(data.previousGrowth, data.run) { data.growthTimeline }
-    if (timeline != null) ArcadeGrowthCard(modifier = cardModifier, timeline = timeline, onStartGrowing = onStartGrowing)
+    if (timeline != null) ArcadeGrowthCard(modifier = cardModifier, timeline = timeline, onStartScene = onStartScene)
     if (data.newBadges.isNotEmpty()) {
         ResultCard(modifier = cardModifier) { NewBadgesView(modifier = Modifier.padding(20.dp), badges = data.newBadges) }
     }
@@ -155,22 +149,6 @@ private val ArcadeRunUiState.bestText: String?
         else -> null
     }
 
-@Composable
-internal fun ArcadeResultActionBar(onClickLeave: () -> Unit, onClickRestart: () -> Unit) {
-    BottomActionBar {
-        OutlinedButton(
-            modifier = Modifier.padding(end = 8.dp).height(BottomActionBarDefaults.buttonHeight),
-            shape = BottomActionBarDefaults.buttonShape,
-            colors = JellyTubeButtonColors.secondary(),
-            border = BorderStroke(1.dp, JellyTubeTheme.colors.overlayContentMuted),
-            onClick = onClickLeave,
-        ) {
-            Text(text = "나가기", maxLines = 1)
-        }
-        BottomActionButton(modifier = Modifier.weight(1f), text = "한 판 더", onClick = onClickRestart)
-    }
-}
-
 private val previewMissed = ArcadeRunUiState.of(ArcadeGame.INTERVAL)
     .copy(misses = listOf(ArcadeMiss(EarLesson.MELODY_OVER_CHORD, previewMissedSounds)))
 
@@ -185,7 +163,7 @@ private fun ArcadeResultViewPreview() {
                     newBadges = listOf(Badge(Achievement.ARCADE_HIT_STREAK, level = 10)),
                     misses = listOf(ArcadeMiss(EarLesson.INTERVAL_THIRD, previewMissedSounds)),
                 ),
-            onStartGrowing = {},
+            onStartScene = {},
             onClickMissedSound = {},
             onClickNote = {},
             onClickPractice = {},
@@ -196,7 +174,7 @@ private fun ArcadeResultViewPreview() {
 @Preview
 @Composable
 private fun ResultCardsPreview() {
-    JellyTubeTheme { ResultColumn { ResultCards(previewMissed, onStartGrowing = {}, onClickMissedSound = {}, onClickNote = {}, onClickPractice = {}) } }
+    JellyTubeTheme { ResultColumn { ResultCards(previewMissed, onStartScene = {}, onClickMissedSound = {}, onClickNote = {}, onClickPractice = {}) } }
 }
 
 @Preview
@@ -215,10 +193,4 @@ private fun ResultCardPreview() {
 @Composable
 private fun OnWaterButtonPreview() {
     JellyTubeTheme { OnWaterButton(text = "풀어 보기", onClick = {}) }
-}
-
-@Preview
-@Composable
-private fun ArcadeResultActionBarPreview() {
-    JellyTubeTheme { ArcadeResultActionBar(onClickLeave = {}, onClickRestart = {}) }
 }

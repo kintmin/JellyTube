@@ -48,8 +48,6 @@ fun GrowthTimeline.sound(): CueSound {
     val sea = growth.creature.sea
     val register = sea.register
     val depth = sea.ordinal
-    val gulps = gulps.map { it - SOUND_LEAD_SECONDS }
-    val glowAt = glowAt - SOUND_LEAD_SECONDS
     val climbing = gulps.flatMapIndexed { index, at ->
         // 방울이 적어도 첫 음에서 끝 음까지 오른다.
         val step = if (gulps.size == 1) 0 else (index * register.ladder.lastIndex / gulps.lastIndex.toFloat()).roundToInt()
@@ -64,7 +62,7 @@ fun GrowthTimeline.sound(): CueSound {
         noteAt(waypointAt + .39f, seconds = .2f, midi = KICK, velocity = 64 + depth * 16).takeIf { passedWaypoint != null },
     )
     val bass = listOf(noteAt(glowAt, seconds = 1.6f, midi = BASS_ROOT, velocity = 90 + depth * 5)).filter { sea >= Sea.OPEN }
-    val bubbles = BubblePcm(gulps, sea, GULP_PEAK)
+    val bubbles = BubblePcm(gulps.map { it - SOUND_LEAD_SECONDS }, sea, GULP_PEAK)
     return CueSound(
         score = MelodyScore(
             bpm = BPM,
@@ -88,8 +86,9 @@ private fun waypointNotes(at: Float, root: Int): List<MelodyNote> {
     return knocks + listOf(root - 12, root, root + 4, root + 7).map { noteAt(at + .39f, seconds = 1.5f, midi = it, velocity = 110) }
 }
 
+/** 그림의 [at] 초에 들리는 음. */
 internal fun noteAt(at: Float, seconds: Float, midi: Int, velocity: Int) = MelodyNote(
-    startTick = (at * MelodyNote.TICKS_PER_BEAT).roundToInt(),
+    startTick = ((at - SOUND_LEAD_SECONDS) * MelodyNote.TICKS_PER_BEAT).roundToInt(),
     lengthTick = (seconds * MelodyNote.TICKS_PER_BEAT).roundToInt(),
     midi = midi,
     velocity = velocity.coerceIn(1, MelodyNote.MAX_VELOCITY),

@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.withSaveLayer
 
 private val LIGHT = Color(0xFFEAFAFF)
 private val HALO = Color(0xFFBEF0FF)
+private val NIGHT = Color(0xFF020814)
 
 /** 몸을 빛으로 물들이는 물감. 한 번 만들어 거듭 쓴다. */
 internal fun bodyLight() = Paint().apply { colorFilter = ColorFilter.tint(LIGHT, BlendMode.SrcIn) }
@@ -28,3 +29,9 @@ internal fun SeaPen.halo(at: Offset, radius: Float, alpha: Float) = glow(at, rad
 /** 생물에게서 퍼지는 고리. */
 internal fun SeaPen.ring(at: Offset, radius: Float, width: Float, alpha: Float) =
     scope.drawCircle(LIGHT, radius, at, alpha = alpha, style = Stroke(width))
+
+/** 생물만 보이게 물을 어둡게 가린다. */
+internal fun SeaPen.darken(alpha: Float) = scope.drawRect(NIGHT, alpha = alpha)
+
+/** 온 화면이 한 번 밝아진다. */
+internal fun SeaPen.flash(alpha: Float) = scope.drawRect(LIGHT, alpha = alpha)

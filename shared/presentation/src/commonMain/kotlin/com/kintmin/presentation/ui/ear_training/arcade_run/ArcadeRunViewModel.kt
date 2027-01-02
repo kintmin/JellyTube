@@ -11,7 +11,6 @@ import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.EarTrainingMode
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.domain.ear_training.rule.hitSoundIn
-import com.kintmin.domain.ear_training.rule.sound
 import com.kintmin.domain.ear_training.rule.soundOfChoice
 import com.kintmin.domain.ear_training.rule.soundOfQuestion
 import com.kintmin.domain.ear_training.rule.soundOfScale
@@ -93,7 +92,8 @@ class ArcadeRunViewModel(
             ArcadeRunIntent.OnClickListenAgain -> listenAgain()
             ArcadeRunIntent.OnClickSkip -> skip()
             ArcadeRunIntent.OnClickRestart -> restart()
-            ArcadeRunIntent.OnStartGrowing -> _uiState.value.growthTimeline?.let { player.play(it.sound()) }
+            is ArcadeRunIntent.OnStartScene -> player.play(intent.sound)
+            ArcadeRunIntent.OnSkipScene -> player.stop()
             is ArcadeRunIntent.OnClickMissedSound -> playMiss(intent.sound)
             ArcadeRunIntent.OnPause -> pause()
             ArcadeRunIntent.OnResume -> resume()

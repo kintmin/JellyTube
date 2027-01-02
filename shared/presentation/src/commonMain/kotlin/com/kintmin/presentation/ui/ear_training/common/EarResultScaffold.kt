@@ -25,8 +25,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
+import com.kintmin.domain.ear_training.model.CueSound
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.domain.ear_training.rule.GrowthTimeline
+import com.kintmin.domain.ear_training.rule.sound
 import com.kintmin.presentation.animation.rememberPlayedSeconds
 import com.kintmin.presentation.component.sea_creature.GrowingCreatureTank
 import com.kintmin.presentation.component.sea_creature.GrowthSummary
@@ -40,17 +42,17 @@ private const val SEA_HEIGHT_RATIO = .34f
 
 /**
  * 다 풀고 난 뒤의 틀. 바다 생물 [growth] 아래에, 가로에서는 옆에 결과의 글을 놓는다. 이번에 자랐으면 [timeline] 대로 자라는 것부터
- * 보이고, 보이기 시작할 때 [onStartGrowing] 을 부른다.
+ * 보이고, 보이기 시작할 때 [onStartScene] 으로 낼 소리를 넘긴다.
  */
 @Composable
 internal fun EarResultScaffold(
     growth: SeaCreatureGrowth?,
     timeline: GrowthTimeline?,
-    onStartGrowing: () -> Unit,
+    onStartScene: (CueSound) -> Unit,
     bottomBar: @Composable () -> Unit,
     content: @Composable (Modifier) -> Unit,
 ) {
-    val seconds = timeline?.let { rememberPlayedSeconds(duration = it.settledAt, onStart = onStartGrowing) }
+    val seconds = timeline?.let { rememberPlayedSeconds(duration = it.settledAt, onStart = { onStartScene(it.sound()) }) }
     val summary = @Composable { modifier: Modifier ->
         if (timeline != null && seconds != null) {
             GrowthSummary(
@@ -147,7 +149,7 @@ private fun EarResultScaffoldPreview() {
         EarResultScaffold(
             growth = SeaCreatureGrowth(140),
             timeline = GrowthTimeline.of(SeaCreatureGrowth(128), SeaCreatureGrowth(140), hitCount = 12),
-            onStartGrowing = {},
+            onStartScene = {},
             bottomBar = { ResultActionBar(secondaryText = "한 번 더", onClickSecondary = {}, primaryText = "마치기", onClickPrimary = {}) },
             content = { modifier -> Text(modifier = modifier, text = "통과했습니다") },
         )

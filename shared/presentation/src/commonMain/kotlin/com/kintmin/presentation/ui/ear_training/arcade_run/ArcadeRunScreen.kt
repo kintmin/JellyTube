@@ -31,44 +31,62 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.domain.ear_training.model.EarLesson
+import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.presentation.component.core.dialog.ConfirmStyle
 import com.kintmin.presentation.component.core.dialog.JellyTubeConfirmDialog
 import com.kintmin.presentation.layout.SideColumnWidth
 import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.ui.ear_training.arcade_run.ArcadeRunUiState.Phase
 import com.kintmin.presentation.ui.ear_training.common.CountdownView
+import com.kintmin.presentation.ui.ear_training.common.NewCreatureGate
+import com.kintmin.presentation.ui.ear_training.common.WaterActionBar
 import com.kintmin.presentation.ui.ear_training.common.waterColorsAt
 import org.koin.compose.viewmodel.koinViewModel
 
 private const val SINK_MILLIS = 600
 
 @Composable
-fun ArcadeRunScreen(navigateToBack: () -> Unit, navigateToLesson: (EarLesson) -> Unit, navigateToWrongAnswerNote: () -> Unit) {
+fun ArcadeRunScreen(
+    navigateToBack: () -> Unit,
+    navigateToLesson: (EarLesson) -> Unit,
+    navigateToWrongAnswerNote: () -> Unit,
+    navigateToShareCreature: (SeaCreatureGrowth) -> Unit,
+) {
     val viewModel = koinViewModel<ArcadeRunViewModel>()
     val data by viewModel.uiState.collectAsState()
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.sendIntent(ArcadeRunIntent.OnPause) }
-    ArcadeRunScreen(
-        navigateToBack = navigateToBack,
-        navigateToLesson = navigateToLesson,
-        navigateToWrongAnswerNote = navigateToWrongAnswerNote,
-        data = data,
-        sendIntent = viewModel::sendIntent,
-    )
-    JellyTubeConfirmDialog(
-        // 나가는 화면도 가려진 것으로 쳐서 멈추므로, 보이는 동안에만 묻는다.
-        showDialog = data.isPaused && lifecycleState.isAtLeast(Lifecycle.State.STARTED),
-        title = "잠시 멈췄습니다",
-        message = "지금까지 맞힌 것은 기록에 남습니다. 계속하면 듣던 문제를 처음부터 다시 들려 드립니다.",
-        dismissText = "계속하기",
-        confirmText = "그만하기",
-        confirmStyle = ConfirmStyle.Destructive,
-        onConfirm = {
-            viewModel.sendIntent(ArcadeRunIntent.OnQuit)
-            navigateToBack()
-        },
-        onDismiss = { viewModel.sendIntent(ArcadeRunIntent.OnResume) },
-    )
+    NewCreatureGate(
+        previous = data.previousGrowth,
+        growth = data.growth,
+        isFinished = data.phase == Phase.OVER,
+        onLeave = navigateToBack,
+        onStartScene = { viewModel.sendIntent(ArcadeRunIntent.OnStartScene(it)) },
+        onSkipScene = { viewModel.sendIntent(ArcadeRunIntent.OnSkipScene) },
+        onClickShare = navigateToShareCreature,
+    ) { leave ->
+        ArcadeRunScreen(
+            navigateToBack = leave,
+            navigateToLesson = navigateToLesson,
+            navigateToWrongAnswerNote = navigateToWrongAnswerNote,
+            data = data,
+            sendIntent = viewModel::sendIntent,
+        )
+        JellyTubeConfirmDialog(
+            // 나가는 화면도 가려진 것으로 쳐서 멈추므로, 보이는 동안에만 묻는다.
+            showDialog = data.isPaused && lifecycleState.isAtLeast(Lifecycle.State.STARTED),
+            title = "잠시 멈췄습니다",
+            message = "지금까지 맞힌 것은 기록에 남습니다. 계속하면 듣던 문제를 처음부터 다시 들려 드립니다.",
+            dismissText = "계속하기",
+            confirmText = "그만하기",
+            confirmStyle = ConfirmStyle.Destructive,
+            onConfirm = {
+                viewModel.sendIntent(ArcadeRunIntent.OnQuit)
+                leave()
+            },
+            onDismiss = { viewModel.sendIntent(ArcadeRunIntent.OnResume) },
+        )
+    }
 }
 
 @Composable
@@ -94,9 +112,11 @@ fun ArcadeRunScreen(
         contentColor = JellyTubeTheme.colors.overlayContent,
         bottomBar = {
             if (data.phase == Phase.OVER) {
-                ArcadeResultActionBar(
-                    onClickLeave = navigateToBack,
-                    onClickRestart = { sendIntent(ArcadeRunIntent.OnClickRestart) },
+                WaterActionBar(
+                    secondaryText = "나가기",
+                    onClickSecondary = navigateToBack,
+                    primaryText = "한 판 더",
+                    onClickPrimary = { sendIntent(ArcadeRunIntent.OnClickRestart) },
                 )
             }
         },
@@ -121,7 +141,7 @@ fun ArcadeRunScreen(
             data.phase == Phase.OVER -> ArcadeResultView(
                 modifier = contentModifier,
                 data = data,
-                onStartGrowing = { sendIntent(ArcadeRunIntent.OnStartGrowing) },
+                onStartScene = { sendIntent(ArcadeRunIntent.OnStartScene(it)) },
                 onClickMissedSound = { sendIntent(ArcadeRunIntent.OnClickMissedSound(it)) },
                 onClickNote = navigateToWrongAnswerNote,
                 onClickPractice = navigateToLesson,
