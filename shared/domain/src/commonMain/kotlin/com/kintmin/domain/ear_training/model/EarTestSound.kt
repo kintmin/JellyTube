@@ -30,12 +30,12 @@ data class EarTestSound(
     fun stepAt(positionMs: Long): EarTestStep? =
         steps.lastOrNull { it.startTick <= score.tickAt(positionMs) }?.step.takeIf { positionMs < score.endMs }
 
-    /** [positionMs] 에 울리고 있는 칸. 앞의 예비 박이 끝난 자리부터 센다. 예비 박이거나 다 울렸으면 null 이다. */
+    /** [positionMs] 에 울리고 있는 칸. 앞의 예비 박이 끝난 자리부터 세고, 예비 박이 없으면 처음부터 센다. 예비 박이거나 다 울렸으면 null 이다. */
     fun cellAt(positionMs: Long): Int? {
         if (cellTick == null || positionMs >= score.endMs) return null
         val tick = score.tickAt(positionMs)
-        val countInBar = countInBars.lastOrNull { it * score.ticksPerBar <= tick } ?: return null
-        val sinceStart = tick - (countInBar + 1) * score.ticksPerBar
+        val startBar = if (countInBars.isEmpty()) 0 else (countInBars.lastOrNull { it * score.ticksPerBar <= tick } ?: return null) + 1
+        val sinceStart = tick - startBar * score.ticksPerBar
         return if (sinceStart < 0) null else sinceStart / cellTick
     }
 }

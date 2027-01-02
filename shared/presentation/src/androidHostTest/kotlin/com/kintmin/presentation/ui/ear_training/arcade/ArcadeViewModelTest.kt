@@ -24,6 +24,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -84,6 +85,26 @@ class ArcadeViewModelTest {
 
         assertEquals(listOf(0, 1, null), heard)
         assertNull(melodyPlayer.playing)
+    }
+
+    @Test
+    fun `칸을 채우는 게임은 소리가 나는 칸을 그때마다 알리고 다 들려주면 거둔다`() = runTest(dispatcher) {
+        open()
+        val cells = mutableListOf<Int?>()
+        backgroundScope.launch { viewModel.uiState.collect { cells += it?.soundingCell } }
+
+        listOf(ArcadeGame.DRUM_RHYTHM, ArcadeGame.MELODY_RHYTHM).forEach { game ->
+            cells.clear()
+            viewModel.sendIntent(ArcadeIntent.OnSelectGame(game))
+            advanceUntilIdle()
+
+            val rhythm = checkNotNull(viewModel.uiState.value?.samples?.single()?.rhythm)
+            val sounded = cells.filterNotNull().distinct()
+            assertEquals("$game", 0, sounded.first())
+            assertEquals("$game", sounded.sorted(), sounded)
+            assertTrue("$game", sounded.containsAll(rhythm.answer.map { it.cell }))
+            assertNull("$game", cells.last())
+        }
     }
 
     @Test

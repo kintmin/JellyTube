@@ -1,10 +1,8 @@
 package com.kintmin.presentation.ui.ear_training.arcade
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,24 +10,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.South
-import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpSize
@@ -41,13 +32,11 @@ import com.kintmin.domain.ear_training.model.SeaCreature
 import com.kintmin.domain.ear_training.rule.ArcadeRun
 import com.kintmin.presentation.ui.ear_training.arcade_run.AirBubbles
 import com.kintmin.presentation.ui.ear_training.arcade_run.ArcadeSceneView
-import com.kintmin.presentation.ui.ear_training.common.waterCardFill
 
 /** 더 높이면 게임이 모두 첫 화면에 들어가지 않는다. */
 internal val ARCADE_SCENE_HEIGHT = 92.dp
 
 private val PICTURE_SIZE = DpSize(104.dp, 78.dp)
-private val SAMPLE_MIN_HEIGHT = 48.dp
 
 /** 맞혔을 때 커질 자리를 비워 두지 않아도 된다. */
 private const val CREATURE_RATIO = .92f
@@ -82,22 +71,13 @@ internal fun ArcadeHeroView(data: ArcadeUiState, onClickSample: (Int) -> Unit, m
             color = JellyTubeTheme.colors.accentLight,
         )
         Box(
-            modifier = Modifier.padding(horizontal = screenHorizontalMargin, vertical = 12.dp).heightIn(min = SAMPLE_MIN_HEIGHT),
+            modifier = Modifier.padding(horizontal = screenHorizontalMargin, vertical = 12.dp).heightIn(min = ARCADE_SAMPLE_MIN_HEIGHT),
             contentAlignment = Alignment.Center,
         ) {
             if (data.samples.isEmpty()) {
                 MixRules()
             } else {
-                Row(modifier = Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    data.samples.forEachIndexed { index, sample ->
-                        SampleButton(
-                            modifier = Modifier.weight(1f).fillMaxHeight(),
-                            text = sample.text,
-                            isPlaying = index == data.playingSample,
-                            onClick = { onClickSample(index) },
-                        )
-                    }
-                }
+                ArcadeSamplesView(data = data, onClickSample = onClickSample)
             }
         }
     }
@@ -117,35 +97,6 @@ private fun MixRules(modifier: Modifier = Modifier) {
     }
 }
 
-@Composable
-private fun SampleButton(text: String, isPlaying: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = JellyTubeTheme.colors
-    Surface(
-        modifier = modifier.semantics {
-            contentDescription = "$text, 듣기"
-            if (isPlaying) stateDescription = "재생 중, 누르면 멈춤"
-        },
-        onClick = onClick,
-        shape = CircleShape,
-        color = if (isPlaying) waterCardFill else Color.Transparent,
-        contentColor = colors.overlayContent,
-        border = if (isPlaying) BorderStroke(3.dp, colors.overlayContent) else BorderStroke(1.dp, colors.overlayContentMuted),
-    ) {
-        Row(
-            modifier = Modifier.heightIn(min = SAMPLE_MIN_HEIGHT).padding(horizontal = 12.dp, vertical = 6.dp).clearAndSetSemantics {},
-            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                modifier = Modifier.size(20.dp),
-                imageVector = if (isPlaying) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
-                contentDescription = null,
-            )
-            Text(text = text, style = MaterialTheme.typography.labelLarge)
-        }
-    }
-}
-
 @Preview
 @Composable
 private fun ArcadeHeroViewPreview() {
@@ -161,10 +112,4 @@ private fun ArcadeHeroViewPreview() {
 @Composable
 private fun MixRulesPreview() {
     JellyTubeTheme { MixRules() }
-}
-
-@Preview
-@Composable
-private fun SampleButtonPreview() {
-    JellyTubeTheme { SampleButton(text = "완전히 끝난다", isPlaying = true, onClick = {}) }
 }

@@ -43,7 +43,9 @@ class ArcadeViewModel(
             initialValue = null,
         )
 
-    private val player = EarTestPlayer(viewModelScope, melodyPlayer, playbackController) {}
+    private val player = EarTestPlayer(viewModelScope, melodyPlayer, playbackController) { sounding ->
+        picked.update { it?.copy(soundingCell = sounding?.cell) }
+    }
 
     /** 들려줄 소리를 차례로 내는 일. */
     private var listening: Job? = null

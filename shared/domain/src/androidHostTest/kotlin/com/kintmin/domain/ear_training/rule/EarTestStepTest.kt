@@ -93,6 +93,7 @@ class EarTestStepTest {
                 val dictation = nextMelodyDictationQuestion(level, Tonality.MINOR, previous = null, random)
 
                 assertEquals(rhythm.answer.map { it.cell }.toSet(), rhythm.sound.answerCells)
+                assertEquals(rhythm.answer.map { it.cell }.toSet(), rhythm.soundWithoutCountIn.answerCells)
                 assertEquals(rhythm.answer.map { it.cell }.toSet(), rhythm.soundOfComparison(rhythm.answer).answerCells)
                 assertEquals(dictation.answer.keys, dictation.soundFromTonic.answerCells)
                 assertEquals(dictation.answer.keys, dictation.soundOfComparison(dictation.answer).answerCells)
