@@ -61,12 +61,12 @@ import com.kintmin.presentation.ui.ear_training.choice_exam_run.navigation.choic
 import com.kintmin.presentation.ui.ear_training.choice_exam_run.navigation.navigateToChoiceExamRunScreen
 import com.kintmin.presentation.ui.ear_training.custom_practice_edit.navigation.customPracticeEditScreen
 import com.kintmin.presentation.ui.ear_training.custom_practice_edit.navigation.navigateToCustomPracticeEditScreen
-import com.kintmin.presentation.ui.ear_training.custom_practice_list.navigation.customPracticeListScreen
-import com.kintmin.presentation.ui.ear_training.custom_practice_list.navigation.navigateToCustomPracticeListScreen
 import com.kintmin.presentation.ui.ear_training.custom_practice_run.navigation.customPracticeRunScreen
 import com.kintmin.presentation.ui.ear_training.custom_practice_run.navigation.navigateToCustomPracticeRunScreen
 import com.kintmin.presentation.ui.ear_training.ear_statistics.navigation.earStatisticsScreen
 import com.kintmin.presentation.ui.ear_training.ear_statistics.navigation.navigateToEarStatisticsScreen
+import com.kintmin.presentation.ui.ear_training.exam_and_practice.navigation.examAndPracticeScreen
+import com.kintmin.presentation.ui.ear_training.exam_and_practice.navigation.navigateToExamAndPracticeScreen
 import com.kintmin.presentation.ui.ear_training.lesson.navigation.LessonScreenRoute
 import com.kintmin.presentation.ui.ear_training.lesson.navigation.lessonScreen
 import com.kintmin.presentation.ui.ear_training.lesson.navigation.navigateToLessonScreen
@@ -258,6 +258,9 @@ fun MainNavHost(
             },
             navigateToWrongAnswerNote = {
                 navController.navigateToWrongAnswerNoteScreen(singleTopRestoring)
+            },
+            navigateToExamAndPractice = {
+                navController.navigateToExamAndPracticeScreen(singleTopRestoring)
             },
             navigateToPlaylistTrack = { playlistId, audioMediaId, isBasePlaylist ->
                 navController.navigateToPlaylistDetailScreen(
@@ -491,15 +494,6 @@ fun MainNavHost(
             navigateToTrack = { track ->
                 navController.navigateToTrainingTrackScreen(track, singleTopRestoring)
             },
-            navigateToExam = { stage ->
-                navController.navigateToChoiceExamRunScreen(stage, singleTopRestoring)
-            },
-            navigateToCustomPracticeList = {
-                navController.navigateToCustomPracticeListScreen(singleTopRestoring)
-            },
-            navigateToStatistics = {
-                navController.navigateToEarStatisticsScreen(singleTopRestoring)
-            },
         )
         trainingTrackScreen(
             navigateToBack = { navController.popBackStack() },
@@ -527,8 +521,11 @@ fun MainNavHost(
                 navController.navigateToEarStatisticsScreen(singleTopRestoring)
             },
         )
-        customPracticeListScreen(
+        examAndPracticeScreen(
             navigateToBack = { navController.popBackStack() },
+            navigateToExam = { stage ->
+                navController.navigateToChoiceExamRunScreen(stage, singleTopRestoring)
+            },
             navigateToPracticeRun = { createdAtMillis ->
                 navController.navigateToCustomPracticeRunScreen(createdAtMillis, singleTopRestoring)
             },

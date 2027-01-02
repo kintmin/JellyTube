@@ -9,10 +9,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.TableChart
+import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -32,6 +33,7 @@ import com.kintmin.presentation.component.core.card.CardRowGroup
 import com.kintmin.presentation.layout.SideColumnWidth
 import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.ui.ear_training.absolute_pitch.ABSOLUTE_PITCH_NAME
+import com.kintmin.presentation.ui.ear_training.exam_and_practice.EXAM_AND_PRACTICE_NAME
 import com.kintmin.presentation.ui.ear_training.training.COURSE_NAME
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -46,6 +48,7 @@ fun MusicLabView(
     navigateToDailyTask: (TrainingTask) -> Unit,
     navigateToTraining: () -> Unit,
     navigateToWrongAnswerNote: () -> Unit,
+    navigateToExamAndPractice: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel = koinViewModel<MusicLabViewModel>()
@@ -61,6 +64,7 @@ fun MusicLabView(
         navigateToDailyTask = navigateToDailyTask,
         navigateToTraining = navigateToTraining,
         navigateToWrongAnswerNote = navigateToWrongAnswerNote,
+        navigateToExamAndPractice = navigateToExamAndPractice,
     )
 }
 
@@ -74,6 +78,7 @@ fun MusicLabView(
     navigateToDailyTask: (TrainingTask) -> Unit,
     navigateToTraining: () -> Unit,
     navigateToWrongAnswerNote: () -> Unit,
+    navigateToExamAndPractice: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val contentModifier = modifier
@@ -101,6 +106,7 @@ fun MusicLabView(
             onClickCourse = navigateToTraining,
             onClickNote = navigateToWrongAnswerNote,
         )
+        CardRowGroup { CardRow(icon = Icons.Rounded.Quiz, title = EXAM_AND_PRACTICE_NAME, onClick = navigateToExamAndPractice) }
     }
     if (isLandscapeWindow()) {
         Row(modifier = contentModifier, horizontalArrangement = Arrangement.spacedBy(CARD_GAP)) {
@@ -137,7 +143,7 @@ private fun StudyGroup(
     CardRowGroup {
         StudyStartRow(title = "트레이닝", description = training?.startText.orEmpty(), onClick = nextTask?.let { { onClickTask(it) } })
         CardRowDivider()
-        CardRow(icon = Icons.Rounded.TableChart, title = COURSE_NAME, value = training?.courseText, onClick = onClickCourse)
+        CardRow(icon = Icons.AutoMirrored.Rounded.MenuBook, title = COURSE_NAME, value = training?.courseText, onClick = onClickCourse)
         CardRowDivider()
         CardRow(icon = Icons.Rounded.EditNote, title = "오답노트", value = training?.noteText, onClick = onClickNote)
     }
@@ -163,6 +169,7 @@ private fun MusicLabViewPreview() {
             navigateToDailyTask = {},
             navigateToTraining = {},
             navigateToWrongAnswerNote = {},
+            navigateToExamAndPractice = {},
         )
     }
 }

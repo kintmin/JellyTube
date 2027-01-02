@@ -4,11 +4,7 @@ import com.kintmin.domain.ear_training.model.EarLesson
 import com.kintmin.domain.ear_training.model.EarLessonTrack
 
 /** [task] 는 무엇을 듣고 어떻게 답하는지, [source] 는 배우는 차례를 어디서 본떴는지다. */
-internal data class EarLessonText(val title: String, val task: String, val source: String) {
-
-    /** 목록에 적는 출처. 어느 나라의 무엇인지는 과에 들어가면 보인다. */
-    val shortSource: String get() = source.replace(RCM, "RCM").replace(ABRSM, "ABRSM").replace(AP, "AP")
-}
+internal data class EarLessonText(val title: String, val task: String, val source: String)
 
 private const val RCM = "캐나다 급수 시험 RCM"
 private const val ABRSM = "영국 급수 시험 ABRSM"
@@ -141,15 +137,15 @@ internal val EarLessonTrack.label: String
         EarLessonTrack.MELODY -> "멜로디"
     }
 
-/** 그 갈래가 기르는 귀. */
+/** 그 갈래에서 알아듣게 되는 것. */
 internal val EarLessonTrack.description: String
     get() = when (this) {
-        EarLessonTrack.INTERVAL -> "두 음 사이의 거리를 알아듣는 귀"
-        EarLessonTrack.CHORD -> "함께 울린 소리의 종류를 가리는 귀"
-        EarLessonTrack.DEGREE -> "조 안에서 음이 맡은 자리를 듣는 귀"
-        EarLessonTrack.HARMONY -> "화음이 이어지고 끝나는 길을 따라가는 귀"
-        EarLessonTrack.RHYTHM -> "박을 세고 소리 난 자리를 짚는 귀"
-        EarLessonTrack.MELODY -> "멜로디를 기억하고 옮겨 적는 귀"
+        EarLessonTrack.INTERVAL -> "두 음 사이의 거리"
+        EarLessonTrack.CHORD -> "함께 울린 소리의 종류"
+        EarLessonTrack.DEGREE -> "조 안에서 음이 맡은 자리"
+        EarLessonTrack.HARMONY -> "화음이 이어지고 끝나는 길"
+        EarLessonTrack.RHYTHM -> "박자와 소리가 난 자리"
+        EarLessonTrack.MELODY -> "기억하고 옮겨 적는 가락"
     }
 
 /** 과의 수준을 부르는 말. 본뜬 급수도 숫자로 세므로, 숫자로 부르면 그 급수로 읽힌다. */
@@ -159,13 +155,4 @@ internal fun stageNameOf(stage: Int): String = when (stage) {
     3 -> "중급"
     4 -> "고급"
     else -> "심화"
-}
-
-/** 음정의 과가 그 수준에서 본뜬 RCM 의 단계. */
-internal fun rcmRangeOf(stage: Int): String = when (stage) {
-    1 -> "1~2"
-    2 -> "3~4"
-    3 -> "5~6"
-    4 -> "7~8"
-    else -> "8~10"
 }

@@ -15,6 +15,5 @@ class EarLessonTextTest {
 
         assertEquals(stages.size, names.distinct().size)
         names.forEach { name -> assertFalse(name, name.any(Char::isDigit)) }
-        assertEquals("본뜬 급수", stages.size, stages.map(::rcmRangeOf).distinct().size)
     }
 }

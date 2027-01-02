@@ -5,7 +5,7 @@ import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.domain.ear_training.model.LessonQuestions
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
 import com.kintmin.presentation.ui.ear_training.common.question.statusDescriptionOf
-import com.kintmin.presentation.ui.ear_training.custom_practice_list.listenLimitLabelOf
+import com.kintmin.presentation.ui.ear_training.exam_and_practice.listenLimitLabelOf
 import com.kintmin.presentation.ui.ear_training.tonicGuide
 import com.kintmin.presentation.ui.ear_training.training.missTextOf
 import com.kintmin.presentation.ui.ear_training.training.text

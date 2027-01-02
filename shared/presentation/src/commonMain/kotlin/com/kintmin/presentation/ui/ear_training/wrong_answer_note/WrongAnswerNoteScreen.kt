@@ -3,15 +3,14 @@ package com.kintmin.presentation.ui.ear_training.wrong_answer_note
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -31,10 +30,9 @@ import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.domain.ear_training.model.TrainingTask
 import com.kintmin.domain.ear_training.model.WrongAnswerNote
 import com.kintmin.domain.ear_training.rule.DAYS_TO_SOLVE_PAIR
-import com.kintmin.presentation.component.core.card.CardRowGroup
+import com.kintmin.presentation.component.core.AccentTextButton
 import com.kintmin.presentation.component.core.list.EmptyStateView
 import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
-import com.kintmin.presentation.ui.ear_training.common.StatisticsRow
 import com.kintmin.presentation.ui.ear_training.wrong_answer_note.view.NotedPairView
 import com.kintmin.presentation.ui.ear_training.wrong_answer_note.view.previewNotedPair
 import org.koin.compose.viewmodel.koinViewModel
@@ -67,7 +65,13 @@ fun WrongAnswerNoteScreen(
 ) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        topBar = { DetailTopAppBar(title = "오답노트", onClickBack = navigateToBack) },
+        topBar = {
+            DetailTopAppBar(
+                title = "오답노트",
+                onClickBack = navigateToBack,
+                actions = { AccentTextButton(text = "통계", icon = Icons.Rounded.BarChart, onClick = navigateToStatistics) },
+            )
+        },
     ) { innerPadding ->
         val note = data.note ?: return@Scaffold
         if (note.pairs.isEmpty()) {
@@ -102,10 +106,6 @@ fun WrongAnswerNoteScreen(
                     onClickSound = { sendIntent(WrongAnswerNoteIntent.OnClickSound(noted.pair, it)) },
                     onClickSolve = { navigateToRun(TrainingTask.Pair(noted.pair.lesson, noted.pair.choices)) },
                 )
-            }
-            item(key = "statistics") {
-                Spacer(Modifier.height(28.dp))
-                CardRowGroup { StatisticsRow(onClick = navigateToStatistics) }
             }
         }
     }

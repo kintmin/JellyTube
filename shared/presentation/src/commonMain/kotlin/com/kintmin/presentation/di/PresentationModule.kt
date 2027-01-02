@@ -21,9 +21,9 @@ import com.kintmin.presentation.ui.ear_training.arcade.ArcadeViewModel
 import com.kintmin.presentation.ui.ear_training.arcade_run.ArcadeRunViewModel
 import com.kintmin.presentation.ui.ear_training.choice_exam_run.ChoiceExamRunViewModel
 import com.kintmin.presentation.ui.ear_training.custom_practice_edit.CustomPracticeEditViewModel
-import com.kintmin.presentation.ui.ear_training.custom_practice_list.CustomPracticeListViewModel
 import com.kintmin.presentation.ui.ear_training.custom_practice_run.CustomPracticeRunViewModel
 import com.kintmin.presentation.ui.ear_training.ear_statistics.EarStatisticsViewModel
+import com.kintmin.presentation.ui.ear_training.exam_and_practice.ExamAndPracticeViewModel
 import com.kintmin.presentation.ui.ear_training.lesson.LessonViewModel
 import com.kintmin.presentation.ui.ear_training.sea_creature.SeaCreatureViewModel
 import com.kintmin.presentation.ui.ear_training.training.TrainingViewModel
@@ -155,7 +155,7 @@ val presentationModule: Module = module {
     viewModelOf(::LessonViewModel)
     viewModelOf(::WrongAnswerNoteViewModel)
     viewModelOf(::TrainingRunViewModel)
-    viewModelOf(::CustomPracticeListViewModel)
+    viewModelOf(::ExamAndPracticeViewModel)
     viewModelOf(::CustomPracticeEditViewModel)
     viewModelOf(::CustomPracticeRunViewModel)
     viewModelOf(::ChoiceExamRunViewModel)

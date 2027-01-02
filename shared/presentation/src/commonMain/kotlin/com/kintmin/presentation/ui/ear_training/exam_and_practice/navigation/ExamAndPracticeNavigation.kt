@@ -1,25 +1,27 @@
-package com.kintmin.presentation.ui.ear_training.custom_practice_list.navigation
+package com.kintmin.presentation.ui.ear_training.exam_and_practice.navigation
 
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavOptions
 import androidx.navigation.compose.composable
-import com.kintmin.presentation.ui.ear_training.custom_practice_list.CustomPracticeListScreen
+import com.kintmin.presentation.ui.ear_training.exam_and_practice.ExamAndPracticeScreen
 import kotlinx.serialization.Serializable
 
 @Serializable
-object CustomPracticeListScreenRoute
+object ExamAndPracticeScreenRoute
 
-fun NavController.navigateToCustomPracticeListScreen(navOptions: NavOptions) = navigate(CustomPracticeListScreenRoute, navOptions)
+fun NavController.navigateToExamAndPracticeScreen(navOptions: NavOptions) = navigate(ExamAndPracticeScreenRoute, navOptions)
 
-fun NavGraphBuilder.customPracticeListScreen(
+fun NavGraphBuilder.examAndPracticeScreen(
     navigateToBack: () -> Unit,
+    navigateToExam: (stage: Int) -> Unit,
     navigateToPracticeRun: (createdAtMillis: Long) -> Unit,
     navigateToPracticeEdit: (createdAtMillis: Long?) -> Unit,
 ) {
-    composable<CustomPracticeListScreenRoute> {
-        CustomPracticeListScreen(
+    composable<ExamAndPracticeScreenRoute> {
+        ExamAndPracticeScreen(
             navigateToBack = navigateToBack,
+            navigateToExam = navigateToExam,
             navigateToPracticeRun = navigateToPracticeRun,
             navigateToPracticeEdit = navigateToPracticeEdit,
         )

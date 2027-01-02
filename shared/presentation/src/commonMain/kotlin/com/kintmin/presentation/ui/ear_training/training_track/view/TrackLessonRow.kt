@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.ear_training.training_track.view
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -7,7 +8,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -22,21 +29,19 @@ import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.domain.ear_training.model.EarLesson
 import com.kintmin.domain.ear_training.model.LessonProgress
-import com.kintmin.presentation.ui.ear_training.training.LessonMark
 import com.kintmin.presentation.ui.ear_training.training.dayTextOf
 import com.kintmin.presentation.ui.ear_training.training.text
-import com.kintmin.presentation.ui.ear_training.training.view.LESSON_MARK_CIRCLE_SIZE
-import com.kintmin.presentation.ui.ear_training.training.view.LessonMarkCircle
 
 private val PATH_WIDTH = 2.dp
+private val MARK_SIZE = 24.dp
 
 /** 과 하나. 왼쪽의 길이 위아래의 과와 이어진다. */
 @Composable
-internal fun TrackLessonRow(lesson: EarLesson, mark: LessonMark, progress: LessonProgress?, onClick: () -> Unit) {
+internal fun TrackLessonRow(lesson: EarLesson, progress: LessonProgress?, isNext: Boolean, onClick: () -> Unit) {
     val pathColor = MaterialTheme.colorScheme.outlineVariant
     val stateText = when {
         progress != null -> progress.daysUntilReview?.let { "${dayTextOf(it)} 복습" } ?: "복습까지 마침"
-        mark == LessonMark.NEXT -> "다음 과"
+        isNext -> "다음 과"
         else -> null
     }
     Row(
@@ -45,7 +50,7 @@ internal fun TrackLessonRow(lesson: EarLesson, mark: LessonMark, progress: Lesso
             .clickable(onClick = onClick)
             .semantics { stateDescription = if (progress == null) "통과하지 않음" else "통과함" }
             .drawBehind {
-                val x = (screenHorizontalMargin + LESSON_MARK_CIRCLE_SIZE / 2).toPx()
+                val x = (screenHorizontalMargin + MARK_SIZE / 2).toPx()
                 drawLine(pathColor, start = Offset(x, 0f), end = Offset(x, size.height), strokeWidth = PATH_WIDTH.toPx())
             }
             .heightIn(min = 60.dp)
@@ -53,15 +58,30 @@ internal fun TrackLessonRow(lesson: EarLesson, mark: LessonMark, progress: Lesso
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        LessonMarkCircle(mark)
+        PassedMark(isPassed = progress != null)
         Column(modifier = Modifier.weight(1f)) {
             Text(text = lesson.text.title, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                text = listOfNotNull(stateText, lesson.text.shortSource).joinToString(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (mark == LessonMark.NEXT) MaterialTheme.colorScheme.tertiary else JellyTubeTheme.colors.contentMuted,
-            )
+            if (stateText != null) {
+                Text(
+                    text = stateText,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (isNext) MaterialTheme.colorScheme.tertiary else JellyTubeTheme.colors.contentMuted,
+                )
+            }
         }
+    }
+}
+
+@Composable
+private fun PassedMark(isPassed: Boolean) {
+    Surface(
+        modifier = Modifier.size(MARK_SIZE),
+        shape = CircleShape,
+        color = if (isPassed) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onTertiary,
+        border = if (isPassed) null else BorderStroke(2.dp, JellyTubeTheme.colors.contentFaint),
+    ) {
+        if (isPassed) Icon(modifier = Modifier.padding(4.dp), imageVector = Icons.Rounded.Check, contentDescription = null)
     }
 }
 
@@ -72,11 +92,17 @@ private fun TrackLessonRowPreview() {
         Column {
             TrackLessonRow(
                 lesson = EarLesson.INTERVAL_THIRD,
-                mark = LessonMark.PASSED,
                 progress = LessonProgress(passedAtMillis = 0, reviewCount = 0, daysUntilReview = 1),
+                isNext = false,
                 onClick = {},
             )
-            TrackLessonRow(lesson = EarLesson.INTERVAL_FIFTH, mark = LessonMark.NEXT, progress = null, onClick = {})
+            TrackLessonRow(lesson = EarLesson.INTERVAL_FIFTH, progress = null, isNext = true, onClick = {})
         }
     }
+}
+
+@Preview
+@Composable
+private fun PassedMarkPreview() {
+    JellyTubeTheme { PassedMark(isPassed = true) }
 }

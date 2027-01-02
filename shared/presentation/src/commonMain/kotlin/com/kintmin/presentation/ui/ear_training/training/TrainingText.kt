@@ -1,5 +1,7 @@
 package com.kintmin.presentation.ui.ear_training.training
 
+import com.kintmin.domain.ear_training.model.EarLesson
+import com.kintmin.domain.ear_training.model.LessonProgress
 import com.kintmin.domain.ear_training.model.TrainingGoal
 import com.kintmin.domain.ear_training.model.TrainingTask
 
@@ -18,6 +20,10 @@ internal val TrainingTask.kindName: String
         is TrainingTask.Review -> "복습"
         is TrainingTask.Pair -> "헷갈린 짝"
     }
+
+/** [lessons] 를 어디까지 통과했는지. 시작하지 않았으면 null 이다. */
+internal fun passedTextOf(lessons: List<EarLesson>, progresses: Map<EarLesson, LessonProgress>): String? =
+    lessons.count { it in progresses }.takeIf { it > 0 }?.let { "${lessons.size}과 중 ${it}과" }
 
 /** 다음 복습까지 남은 날 [days] 를 부르는 말. */
 internal fun dayTextOf(days: Int): String = when {

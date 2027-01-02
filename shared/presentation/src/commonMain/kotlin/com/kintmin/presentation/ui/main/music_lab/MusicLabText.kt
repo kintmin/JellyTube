@@ -5,6 +5,7 @@ import com.kintmin.domain.ear_training.model.PracticeStreak
 import com.kintmin.domain.ear_training.model.Training
 import com.kintmin.presentation.ui.ear_training.arcade.MIX_TITLE
 import com.kintmin.presentation.ui.ear_training.arcade.arcadeBestText
+import com.kintmin.presentation.ui.ear_training.training.passedTextOf
 import com.kintmin.presentation.ui.ear_training.training.title
 
 /** [best] 가 null 이면 한 번도 하지 않은 것이라, 언제 끝나는지부터 알린다. */
@@ -18,11 +19,9 @@ internal val Training.startText: String
         else -> "오늘의 연습 ${dailyTasks.size}개"
     }
 
-internal val Training.courseText: String
-    get() = if (progresses.isEmpty()) "${EarLesson.entries.size}과" else "${EarLesson.entries.size}과 중 ${progresses.size}과"
+internal val Training.courseText: String? get() = passedTextOf(EarLesson.entries, progresses)
 
-internal val Training.noteText: String
-    get() = if (confusedPairs.isEmpty()) "틀린 소리가 모입니다" else "헷갈린 짝 ${confusedPairs.size}개"
+internal val Training.noteText: String? get() = confusedPairs.size.takeIf { it > 0 }?.let { "헷갈린 짝 ${it}개" }
 
 /** 이어서 연습한 날. 아직 없으면 null 이다. */
 internal val PracticeStreak.text: String?

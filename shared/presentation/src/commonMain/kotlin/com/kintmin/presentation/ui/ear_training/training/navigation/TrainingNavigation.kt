@@ -13,20 +13,6 @@ object TrainingScreenRoute
 
 fun NavController.navigateToTrainingScreen(navOptions: NavOptions) = navigate(TrainingScreenRoute, navOptions)
 
-fun NavGraphBuilder.trainingScreen(
-    navigateToBack: () -> Unit,
-    navigateToTrack: (EarLessonTrack) -> Unit,
-    navigateToExam: (stage: Int) -> Unit,
-    navigateToCustomPracticeList: () -> Unit,
-    navigateToStatistics: () -> Unit,
-) {
-    composable<TrainingScreenRoute> {
-        TrainingScreen(
-            navigateToBack = navigateToBack,
-            navigateToTrack = navigateToTrack,
-            navigateToExam = navigateToExam,
-            navigateToCustomPracticeList = navigateToCustomPracticeList,
-            navigateToStatistics = navigateToStatistics,
-        )
-    }
+fun NavGraphBuilder.trainingScreen(navigateToBack: () -> Unit, navigateToTrack: (EarLessonTrack) -> Unit) {
+    composable<TrainingScreenRoute> { TrainingScreen(navigateToBack = navigateToBack, navigateToTrack = navigateToTrack) }
 }
