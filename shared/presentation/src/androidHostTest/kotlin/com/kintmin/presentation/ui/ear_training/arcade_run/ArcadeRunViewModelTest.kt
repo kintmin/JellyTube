@@ -279,6 +279,7 @@ class ArcadeRunViewModelTest {
         val viewModel = viewModel()
         listenThrough()
         answerThrough(viewModel, true, false, false, false)
+        val stages = viewModel.state.run.stages
         // 판을 시작한 때로 판을 가른다. 시계의 눈금이 바뀔 틈을 둔다.
         Thread.sleep(5)
 
@@ -288,6 +289,7 @@ class ArcadeRunViewModelTest {
 
         assertEquals(1, viewModel.state.run.hitCount)
         assertEquals(0, viewModel.state.run.missCount)
+        assertNotEquals("차례를 다시 섞는다", stages, viewModel.state.run.stages)
         assertEquals(listOf(4, 1), repository.answered.groupBy { it.sessionStartedAtMillis }.map { it.value.size })
     }
 

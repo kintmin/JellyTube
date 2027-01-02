@@ -20,11 +20,15 @@ import com.kintmin.domain.ear_training.model.PitchTest
 import com.kintmin.domain.ear_training.model.RhythmTest
 import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.musictheory.ChordKind
+import kotlin.random.Random
+
+/** 섞어서 한 판에서 함께 섞는 스테이지의 수. */
+private const val SHUFFLED_TOGETHER = 6
 
 private val MAJOR_NOTES = Pitches(PitchTest.RELATIVE_NOTE, Tonality.MAJOR)
 private val MINOR_NOTES = Pitches(PitchTest.RELATIVE_NOTE, Tonality.MINOR)
 
-/** 섞어서 한 판의 차례. 갈수록 어려워지고, 같은 게임이 잇따르지 않는다. */
+/** 쉬운 것부터 놓는다. 처음 [SHUFFLED_TOGETHER] 개는 모두 다른 게임이라, 섞어서 한 판을 그 가운데 무엇으로든 시작할 수 있다. */
 private val STAGES = listOf(
     ArcadeStage(EarLesson.CHORD_TRIAD, ChordKinds(listOf(ChordKind.MAJOR, ChordKind.MINOR))),
     ArcadeStage(EarLesson.INTERVAL_OCTAVE, Intervals(BEGINNER, listOf(EarInterval.MINOR_THIRD, EarInterval.OCTAVE))),
@@ -54,6 +58,10 @@ private val STAGES = listOf(
     ArcadeStage(EarLesson.CHORD_HALF_DIMINISHED, ChordKinds(listOf(ChordKind.HALF_DIMINISHED_7, ChordKind.DIMINISHED_7))),
 )
 
-/** [game] 하나로 하는 한 판의 차례. null 이면 섞어서 하는 한 판이다. */
-fun arcadeStagesOf(game: ArcadeGame?): List<ArcadeStage> =
-    if (game == null) STAGES else STAGES.filter { it.game == game }
+/** [game] 하나로 하는 한 판의 차례. */
+fun arcadeStagesOf(game: ArcadeGame): List<ArcadeStage> = STAGES.filter { it.game == game }
+
+/** 섞어서 한 판의 차례. 비슷하게 어려운 것끼리만 섞어 쉬운 것이 먼저 나오고, 같은 게임은 잇따르지 않는다. */
+fun mixedArcadeStages(random: Random): List<ArcadeStage> =
+    generateSequence { STAGES.chunked(SHUFFLED_TOGETHER).flatMap { it.shuffled(random) } }
+        .first { stages -> stages.zipWithNext().none { (stage, next) -> stage.game == next.game } }

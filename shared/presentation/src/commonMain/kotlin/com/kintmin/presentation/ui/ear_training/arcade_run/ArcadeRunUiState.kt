@@ -8,9 +8,11 @@ import com.kintmin.domain.ear_training.rule.ArcadeRun
 import com.kintmin.domain.ear_training.rule.GrowthTimeline
 import com.kintmin.domain.ear_training.rule.arcadeStagesOf
 import com.kintmin.domain.ear_training.rule.growthMillimeters
+import com.kintmin.domain.ear_training.rule.mixedArcadeStages
 import com.kintmin.presentation.ui.ear_training.common.AnswerMark
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Sounding
 import com.kintmin.presentation.ui.ear_training.common.MissedSound
+import kotlin.random.Random
 
 /**
  * [question] 은 묻고 있거나 방금 답한 문제이고, 소개하는 동안에는 견줄 소리를 들려주는 문제다. [playedChoice] 는 소개나
@@ -65,8 +67,9 @@ data class ArcadeRunUiState(
     }
 
     companion object {
-        fun of(game: ArcadeGame?, hitCount: Int = 0, missCount: Int = 0): ArcadeRunUiState {
-            val run = ArcadeRun(arcadeStagesOf(game), hitCount, missCount)
+        /** [random] 은 섞어서 한 판의 차례를 정한다. */
+        fun of(game: ArcadeGame?, hitCount: Int = 0, missCount: Int = 0, random: Random = Random): ArcadeRunUiState {
+            val run = ArcadeRun(if (game == null) mixedArcadeStages(random) else arcadeStagesOf(game), hitCount, missCount)
             val stage = run.nextStage()
             return ArcadeRunUiState(
                 game = game,

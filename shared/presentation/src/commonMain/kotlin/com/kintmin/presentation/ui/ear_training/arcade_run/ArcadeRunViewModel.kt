@@ -34,6 +34,7 @@ import com.kintmin.presentation.ui.ear_training.common.question.answerNames
 import com.kintmin.presentation.ui.ear_training.common.question.answeredWith
 import com.kintmin.presentation.ui.ear_training.common.question.soundOf
 import com.kintmin.presentation.ui.ear_training.common.question.updated
+import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
@@ -59,6 +60,11 @@ class ArcadeRunViewModel(
     private val recordAnsweredQuestionUseCase: RecordAnsweredQuestionUseCase,
 ) : ViewModel() {
 
+    private var startedAtMillis: Long = savedStateHandle[STARTED_AT] ?: nowMillis()
+
+    /** 섞어서 한 판의 차례를 시작한 때로 정해, 되살린 판도 같은 차례를 잇는다. */
+    private val stageRandom: Random get() = Random(startedAtMillis)
+
     private val _uiState = MutableStateFlow(savedRun())
     val uiState: StateFlow<ArcadeRunUiState> = _uiState.asStateFlow()
 
@@ -66,7 +72,6 @@ class ArcadeRunViewModel(
         _uiState.update { it.copy(sounding = sounding, playingMiss = it.playingMiss.takeIf { sounding != null }) }
     }
 
-    private var startedAtMillis: Long = savedStateHandle[STARTED_AT] ?: nowMillis()
     private var askedAt = TimeSource.Monotonic.markNow()
 
     /** 소리를 들려주며 다음으로 나아가는 일. */
@@ -172,7 +177,7 @@ class ArcadeRunViewModel(
         val state = _uiState.value
         if (state.phase != Phase.OVER) return
         startedAtMillis = nowMillis()
-        _uiState.value = ArcadeRunUiState.of(state.game).copy(
+        _uiState.value = ArcadeRunUiState.of(state.game, random = stageRandom).copy(
             previousBest = maxOf(state.previousBest, state.run.hitCount),
             previousGrowth = state.growth,
         )
@@ -217,6 +222,7 @@ class ArcadeRunViewModel(
             game = savedStateHandle.toRoute<ArcadeRunScreenRoute>().game,
             hitCount = savedStateHandle[HIT_COUNT] ?: 0,
             missCount = savedStateHandle[MISS_COUNT] ?: 0,
+            random = stageRandom,
         )
         return state.copy(
             previousBest = savedStateHandle[PREVIOUS_BEST] ?: 0,

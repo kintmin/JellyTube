@@ -21,7 +21,7 @@ import kotlin.random.Random
 class ChoiceQuestionTest {
 
     private val lessons = EarLesson.entries.filter { it.questions.game != null && it != EarLesson.DEGREE_CHORD }
-    private val stages = (arcadeStagesOf(game = null) + lessons.map { ArcadeStage(it, it.questions) })
+    private val stages = (mixedArcadeStages(Random(0)) + lessons.map { ArcadeStage(it, it.questions) })
         .filter { it.questions !is LessonQuestions.Rhythms }
 
     private fun questionsOf(stage: ArcadeStage): List<ChoiceQuestion> {
