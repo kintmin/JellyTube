@@ -39,6 +39,7 @@ import com.kintmin.presentation.ui.ear_training.arcade_run.ArcadeRunUiState.Phas
 import com.kintmin.presentation.ui.ear_training.common.AnswerMark
 import com.kintmin.presentation.ui.ear_training.common.PianoAnswerView
 import com.kintmin.presentation.ui.ear_training.common.SoundingBadge
+import com.kintmin.presentation.ui.ear_training.common.waterCardFill
 
 /** 더 넓히면 한 손으로 양쪽을 누를 수 없다. */
 private val CHOICES_MAX_WIDTH = 560.dp

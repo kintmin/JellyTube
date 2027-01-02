@@ -9,29 +9,30 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.School
-import androidx.compose.material.icons.rounded.SportsEsports
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.kintmin.designsystem.theme.JellyTubeButtonColors
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
+import com.kintmin.domain.ear_training.model.ArcadeGame
+import com.kintmin.domain.ear_training.model.EarLesson
+import com.kintmin.domain.ear_training.model.LessonProgress
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
-import com.kintmin.domain.ear_training.rule.ABSOLUTE_PITCH_QUESTION_COUNT
-import com.kintmin.presentation.component.core.list.ActionRowNavigateIcon
+import com.kintmin.domain.ear_training.model.Training
+import com.kintmin.domain.ear_training.model.TrainingTask
+import com.kintmin.presentation.component.core.card.CardRowDivider
+import com.kintmin.presentation.component.core.card.CardRowGroup
+import com.kintmin.presentation.component.core.card.CardValueRow
 import com.kintmin.presentation.layout.SideColumnWidth
 import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.ui.ear_training.absolute_pitch.ABSOLUTE_PITCH_NAME
-import com.kintmin.presentation.ui.ear_training.arcade.arcadeBestText
-import com.kintmin.presentation.ui.ear_training.training.TRAINING_INTRODUCTION
-import com.kintmin.presentation.ui.ear_training.training.entryText
 import org.koin.compose.viewmodel.koinViewModel
 
 private val CARD_GAP = 12.dp
@@ -41,8 +42,10 @@ fun MusicLabView(
     navigateToSeaCreature: (SeaCreatureGrowth) -> Unit,
     navigateToArcade: () -> Unit,
     navigateToArcadeRun: () -> Unit,
-    navigateToTraining: () -> Unit,
     navigateToAbsolutePitch: () -> Unit,
+    navigateToDailyTask: (TrainingTask) -> Unit,
+    navigateToCourse: () -> Unit,
+    navigateToWrongAnswerNote: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel = koinViewModel<MusicLabViewModel>()
@@ -54,8 +57,10 @@ fun MusicLabView(
         navigateToSeaCreature = navigateToSeaCreature,
         navigateToArcade = navigateToArcade,
         navigateToArcadeRun = navigateToArcadeRun,
-        navigateToTraining = navigateToTraining,
         navigateToAbsolutePitch = navigateToAbsolutePitch,
+        navigateToDailyTask = navigateToDailyTask,
+        navigateToCourse = navigateToCourse,
+        navigateToWrongAnswerNote = navigateToWrongAnswerNote,
     )
 }
 
@@ -65,8 +70,10 @@ fun MusicLabView(
     navigateToSeaCreature: (SeaCreatureGrowth) -> Unit,
     navigateToArcade: () -> Unit,
     navigateToArcadeRun: () -> Unit,
-    navigateToTraining: () -> Unit,
     navigateToAbsolutePitch: () -> Unit,
+    navigateToDailyTask: (TrainingTask) -> Unit,
+    navigateToCourse: () -> Unit,
+    navigateToWrongAnswerNote: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val contentModifier = modifier
@@ -77,38 +84,22 @@ fun MusicLabView(
         SeaCreatureCard(
             modifier = cardModifier,
             growth = data.growth,
-            achievements = data.achievements,
+            streak = data.achievements?.streak,
             onClick = navigateToSeaCreature,
         )
     }
     val places = @Composable {
-        EntryCard(
-            modifier = Modifier.fillMaxWidth(),
-            icon = Icons.Rounded.SportsEsports,
-            title = "아케이드",
-            description = data.arcadeBest?.let(::arcadeBestText) ?: "소리를 듣고 바로 답해 보세요",
-            onClick = navigateToArcade,
-            trailing = {
-                OutlinedButton(onClick = navigateToArcadeRun, colors = JellyTubeButtonColors.secondary()) {
-                    Text(text = "시작", maxLines = 1)
-                }
-            },
+        PlayGroup(
+            arcadeBest = data.arcadeBest,
+            onClickStart = navigateToArcadeRun,
+            onClickGames = navigateToArcade,
+            onClickAbsolutePitch = navigateToAbsolutePitch,
         )
-        EntryCard(
-            modifier = Modifier.fillMaxWidth(),
-            icon = Icons.Rounded.School,
-            title = "트레이닝",
-            description = data.training?.entryText ?: TRAINING_INTRODUCTION,
-            onClick = navigateToTraining,
-            trailing = { ActionRowNavigateIcon(contentDescription = null) },
-        )
-        EntryCard(
-            modifier = Modifier.fillMaxWidth(),
-            icon = Icons.Rounded.MusicNote,
-            title = ABSOLUTE_PITCH_NAME,
-            description = "음 ${ABSOLUTE_PITCH_QUESTION_COUNT}개로 재미 삼아 알아봅니다",
-            onClick = navigateToAbsolutePitch,
-            trailing = { ActionRowNavigateIcon(contentDescription = null) },
+        StudyGroup(
+            training = data.training,
+            onClickTask = navigateToDailyTask,
+            onClickCourse = navigateToCourse,
+            onClickNote = navigateToWrongAnswerNote,
         )
     }
     if (isLandscapeWindow()) {
@@ -124,17 +115,70 @@ fun MusicLabView(
     }
 }
 
+@Composable
+private fun PlayGroup(arcadeBest: Int?, onClickStart: () -> Unit, onClickGames: () -> Unit, onClickAbsolutePitch: () -> Unit) {
+    CardRowGroup {
+        PlayStartRow(title = "아케이드", description = arcadeDescriptionOf(arcadeBest), onClick = onClickStart)
+        CardValueRow(
+            icon = Icons.Rounded.GridView,
+            title = "하나만 골라서",
+            value = "${ArcadeGame.entries.size}가지",
+            onClick = onClickGames,
+        )
+        CardRowDivider()
+        CardValueRow(icon = Icons.Rounded.MusicNote, title = ABSOLUTE_PITCH_NAME, onClick = onClickAbsolutePitch)
+    }
+}
+
+/** 아직 읽지 못했으면([training] 이 null) 줄만 비워 둔다. */
+@Composable
+private fun StudyGroup(
+    training: Training?,
+    onClickTask: (TrainingTask) -> Unit,
+    onClickCourse: () -> Unit,
+    onClickNote: () -> Unit,
+) {
+    val nextTask = training?.dailyTasks?.firstOrNull()
+    CardRowGroup {
+        StudyStartRow(title = "트레이닝", description = training?.startText.orEmpty(), onClick = nextTask?.let { { onClickTask(it) } })
+        CardRowDivider()
+        CardValueRow(icon = Icons.Rounded.TableChart, title = "과정", value = training?.courseText, onClick = onClickCourse)
+        CardRowDivider()
+        CardValueRow(icon = Icons.Rounded.EditNote, title = "오답노트", value = training?.noteText, onClick = onClickNote)
+    }
+}
+
+private val previewTraining = Training(
+    progresses = mapOf(EarLesson.INTERVAL_THIRD to LessonProgress(passedAtMillis = 0, reviewCount = 0, daysUntilReview = 0)),
+    confusedPairs = emptyList(),
+    dailyTasks = listOf(TrainingTask.Review(EarLesson.INTERVAL_THIRD), TrainingTask.Lesson(EarLesson.INTERVAL_FIFTH)),
+)
+
 @Preview
 @Composable
 private fun MusicLabViewPreview() {
     JellyTubeTheme {
         MusicLabView(
-            data = MusicLabUiState(growth = SeaCreatureGrowth(lengthMillimeters = 73), arcadeBest = 12),
+            data = MusicLabUiState(growth = SeaCreatureGrowth(lengthMillimeters = 231), arcadeBest = 12, training = previewTraining),
             navigateToSeaCreature = {},
             navigateToArcade = {},
             navigateToArcadeRun = {},
-            navigateToTraining = {},
             navigateToAbsolutePitch = {},
+            navigateToDailyTask = {},
+            navigateToCourse = {},
+            navigateToWrongAnswerNote = {},
         )
     }
+}
+
+@Preview
+@Composable
+private fun PlayGroupPreview() {
+    JellyTubeTheme { PlayGroup(arcadeBest = null, onClickStart = {}, onClickGames = {}, onClickAbsolutePitch = {}) }
+}
+
+@Preview
+@Composable
+private fun StudyGroupPreview() {
+    JellyTubeTheme { StudyGroup(training = previewTraining, onClickTask = {}, onClickCourse = {}, onClickNote = {}) }
 }

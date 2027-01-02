@@ -1,0 +1,32 @@
+package com.kintmin.presentation.ui.main.music_lab
+
+import com.kintmin.domain.ear_training.model.EarLesson
+import com.kintmin.domain.ear_training.model.PracticeStreak
+import com.kintmin.domain.ear_training.model.Training
+import com.kintmin.presentation.ui.ear_training.arcade.arcadeBestText
+import com.kintmin.presentation.ui.ear_training.training.title
+
+/** [best] 가 null 이면 한 번도 하지 않은 것이라, 언제 끝나는지부터 알린다. */
+internal fun arcadeDescriptionOf(best: Int?): String =
+    if (best == null) "세 번 틀릴 때까지" else "섞어서 한 판, ${arcadeBestText(best)}"
+
+internal val Training.startText: String
+    get() = when {
+        dailyTasks.isEmpty() -> "오늘 할 연습이 남아 있지 않습니다"
+        progresses.isEmpty() && confusedPairs.isEmpty() -> "첫 과, ${dailyTasks.first().title}"
+        else -> "오늘의 연습 ${dailyTasks.size}개"
+    }
+
+internal val Training.courseText: String
+    get() = if (progresses.isEmpty()) "${EarLesson.entries.size}과" else "${EarLesson.entries.size}과 중 ${progresses.size}과"
+
+internal val Training.noteText: String
+    get() = if (confusedPairs.isEmpty()) "틀린 소리가 모입니다" else "헷갈린 짝 ${confusedPairs.size}개"
+
+/** 이어서 연습한 날. 아직 없으면 null 이다. */
+internal val PracticeStreak.text: String?
+    get() = when {
+        days > 0 && !isTodayDone -> "오늘 하면 ${days + 1}일째"
+        days > 1 -> "${days}일째 이어서 연습"
+        else -> null
+    }

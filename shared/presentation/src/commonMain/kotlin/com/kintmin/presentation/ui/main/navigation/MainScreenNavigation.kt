@@ -7,6 +7,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
+import com.kintmin.domain.ear_training.model.TrainingTask
 import com.kintmin.presentation.navigation.EnumNavType
 import com.kintmin.presentation.ui.main.MainScreen
 import com.kintmin.presentation.ui.main.MainTabItem
@@ -44,8 +45,10 @@ fun NavGraphBuilder.mainScreen(
     navigateToSeaCreature: (SeaCreatureGrowth) -> Unit,
     navigateToArcade: () -> Unit,
     navigateToArcadeRun: () -> Unit,
-    navigateToTraining: () -> Unit,
     navigateToAbsolutePitch: () -> Unit,
+    navigateToDailyTask: (TrainingTask) -> Unit,
+    navigateToCourse: () -> Unit,
+    navigateToWrongAnswerNote: () -> Unit,
     navigateToPlaylistTrack: (playlistId: Int, audioMediaId: Int, isBasePlaylist: Boolean) -> Unit,
     navigateToLyricsEdit: (audioMediaId: Int) -> Unit,
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
@@ -71,8 +74,10 @@ fun NavGraphBuilder.mainScreen(
             navigateToSeaCreature = navigateToSeaCreature,
             navigateToArcade = navigateToArcade,
             navigateToArcadeRun = navigateToArcadeRun,
-            navigateToTraining = navigateToTraining,
             navigateToAbsolutePitch = navigateToAbsolutePitch,
+            navigateToDailyTask = navigateToDailyTask,
+            navigateToCourse = navigateToCourse,
+            navigateToWrongAnswerNote = navigateToWrongAnswerNote,
             navigateToPlaylistTrack = navigateToPlaylistTrack,
             navigateToLyricsEdit = navigateToLyricsEdit,
             navigateToAudioEdit = navigateToAudioEdit,

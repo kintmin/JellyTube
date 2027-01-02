@@ -20,12 +20,14 @@ import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.presentation.extension.lengthText
 import com.kintmin.presentation.extension.text
 
+/** [note] 는 다음 목표 옆에 덧붙이는 글이다. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SeaCreatureStatus(
     growth: SeaCreatureGrowth,
     modifier: Modifier = Modifier,
     accentColor: Color = JellyTubeProgressIndicatorDefaults.color,
+    note: String? = null,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FlowRow(
@@ -41,7 +43,10 @@ fun SeaCreatureStatus(
             )
         }
         ProgressBar(modifier = Modifier.fillMaxWidth(), progress = growth.progress, color = accentColor)
-        Text(text = growth.goalText, style = MaterialTheme.typography.bodyMedium)
+        FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(text = growth.goalText, style = MaterialTheme.typography.bodyMedium)
+            if (note != null) Text(text = note, style = MaterialTheme.typography.bodyMedium)
+        }
     }
 }
 
@@ -50,7 +55,7 @@ private val SeaCreatureGrowth.goalText: String
         val next = next
         val untilFullGrown = SeaCreatureGrowth.FULL_GROWN_MILLIMETERS - lengthMillimeters
         return when {
-            this == SeaCreatureGrowth() -> "아케이드와 트레이닝에서 맞힐 때마다 자랍니다"
+            this == SeaCreatureGrowth() -> "아케이드와 트레이닝에서 맞히면 자랍니다"
             next != null -> "다음 생물까지 ${lengthText(next.metAtMillimeters - lengthMillimeters)}"
             untilFullGrown > 0 -> "다 자랄 때까지 ${lengthText(untilFullGrown)}"
             else -> "다 자랐습니다"
@@ -60,5 +65,5 @@ private val SeaCreatureGrowth.goalText: String
 @Preview
 @Composable
 private fun SeaCreatureStatusPreview() {
-    JellyTubeTheme { SeaCreatureStatus(growth = SeaCreatureGrowth(lengthMillimeters = 73)) }
+    JellyTubeTheme { SeaCreatureStatus(growth = SeaCreatureGrowth(lengthMillimeters = 73), note = "오늘 하면 4일째") }
 }

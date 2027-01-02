@@ -37,6 +37,7 @@ import com.kintmin.presentation.layout.SideColumnWidth
 import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.ui.ear_training.arcade_run.ArcadeRunUiState.Phase
 import com.kintmin.presentation.ui.ear_training.common.CountdownView
+import com.kintmin.presentation.ui.ear_training.common.waterColorsAt
 import org.koin.compose.viewmodel.koinViewModel
 
 private const val SINK_MILLIS = 600

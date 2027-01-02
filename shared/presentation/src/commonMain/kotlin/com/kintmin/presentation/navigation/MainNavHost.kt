@@ -245,11 +245,17 @@ fun MainNavHost(
             navigateToArcadeRun = {
                 navController.navigateToArcadeRunScreen(game = null, singleTopRestoring)
             },
-            navigateToTraining = {
-                navController.navigateToTrainingScreen(singleTopRestoring)
-            },
             navigateToAbsolutePitch = {
                 navController.navigateToAbsolutePitchScreen(singleTopRestoring)
+            },
+            navigateToDailyTask = { task ->
+                navController.navigateToDailyTask(task, singleTopRestoring)
+            },
+            navigateToCourse = {
+                navController.navigateToTrainingScreen(singleTopRestoring)
+            },
+            navigateToWrongAnswerNote = {
+                navController.navigateToWrongAnswerNoteScreen(singleTopRestoring)
             },
             navigateToPlaylistTrack = { playlistId, audioMediaId, isBasePlaylist ->
                 navController.navigateToPlaylistDetailScreen(

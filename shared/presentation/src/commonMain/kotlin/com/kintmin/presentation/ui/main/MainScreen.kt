@@ -43,6 +43,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
+import com.kintmin.domain.ear_training.model.TrainingTask
 import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.domain.playlist.model.PlaylistViewMode
 import com.kintmin.presentation.animation.FloatingFieldVisibility
@@ -105,8 +106,10 @@ fun MainScreen(
     navigateToSeaCreature: (SeaCreatureGrowth) -> Unit,
     navigateToArcade: () -> Unit,
     navigateToArcadeRun: () -> Unit,
-    navigateToTraining: () -> Unit,
     navigateToAbsolutePitch: () -> Unit,
+    navigateToDailyTask: (TrainingTask) -> Unit,
+    navigateToCourse: () -> Unit,
+    navigateToWrongAnswerNote: () -> Unit,
     navigateToPlaylistTrack: (playlistId: Int, audioMediaId: Int, isBasePlaylist: Boolean) -> Unit,
     navigateToLyricsEdit: (audioMediaId: Int) -> Unit,
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
@@ -204,8 +207,10 @@ fun MainScreen(
         navigateToSeaCreature = navigateToSeaCreature,
         navigateToArcade = navigateToArcade,
         navigateToArcadeRun = navigateToArcadeRun,
-        navigateToTraining = navigateToTraining,
         navigateToAbsolutePitch = navigateToAbsolutePitch,
+        navigateToDailyTask = navigateToDailyTask,
+        navigateToCourse = navigateToCourse,
+        navigateToWrongAnswerNote = navigateToWrongAnswerNote,
         navigateToPlaylistTrack = navigateToPlaylistTrack,
         navigateToLyricsEdit = navigateToLyricsEdit,
         navigateToAudioEdit = navigateToAudioEdit,
@@ -265,8 +270,10 @@ fun MainScreen(
     navigateToSeaCreature: (SeaCreatureGrowth) -> Unit,
     navigateToArcade: () -> Unit,
     navigateToArcadeRun: () -> Unit,
-    navigateToTraining: () -> Unit,
     navigateToAbsolutePitch: () -> Unit,
+    navigateToDailyTask: (TrainingTask) -> Unit,
+    navigateToCourse: () -> Unit,
+    navigateToWrongAnswerNote: () -> Unit,
     navigateToPlaylistTrack: (playlistId: Int, audioMediaId: Int, isBasePlaylist: Boolean) -> Unit,
     navigateToLyricsEdit: (audioMediaId: Int) -> Unit,
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
@@ -540,8 +547,10 @@ fun MainScreen(
                                 navigateToSeaCreature = navigateToSeaCreature,
                                 navigateToArcade = navigateToArcade,
                                 navigateToArcadeRun = navigateToArcadeRun,
-                                navigateToTraining = navigateToTraining,
                                 navigateToAbsolutePitch = navigateToAbsolutePitch,
+                                navigateToDailyTask = navigateToDailyTask,
+                                navigateToCourse = navigateToCourse,
+                                navigateToWrongAnswerNote = navigateToWrongAnswerNote,
                             )
 
                         }
@@ -577,8 +586,10 @@ fun MainScreenSearchTabPreview() {
             navigateToSeaCreature = {},
             navigateToArcade = {},
             navigateToArcadeRun = {},
-            navigateToTraining = {},
             navigateToAbsolutePitch = {},
+            navigateToDailyTask = {},
+            navigateToCourse = {},
+            navigateToWrongAnswerNote = {},
             navigateToPlaylistTrack = { _, _, _ -> },
             navigateToLyricsEdit = {},
             navigateToAudioEdit = {},
@@ -613,8 +624,10 @@ fun MainScreenPlayTabPreview() {
             navigateToSeaCreature = {},
             navigateToArcade = {},
             navigateToArcadeRun = {},
-            navigateToTraining = {},
             navigateToAbsolutePitch = {},
+            navigateToDailyTask = {},
+            navigateToCourse = {},
+            navigateToWrongAnswerNote = {},
             navigateToPlaylistTrack = { _, _, _ -> },
             navigateToLyricsEdit = {},
             navigateToAudioEdit = {},
@@ -649,8 +662,10 @@ fun MainScreenPlayTabBackupNoticePreview() {
             navigateToSeaCreature = {},
             navigateToArcade = {},
             navigateToArcadeRun = {},
-            navigateToTraining = {},
             navigateToAbsolutePitch = {},
+            navigateToDailyTask = {},
+            navigateToCourse = {},
+            navigateToWrongAnswerNote = {},
             navigateToPlaylistTrack = { _, _, _ -> },
             navigateToLyricsEdit = {},
             navigateToAudioEdit = {},

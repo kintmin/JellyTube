@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.ear_training.arcade_run
+package com.kintmin.presentation.ui.ear_training.common
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
@@ -18,3 +18,7 @@ internal fun waterColorsAt(depth: Float): List<Color> {
 
 /** 물 위에 놓는 카드의 바탕. */
 internal val waterCardFill = JellyTubePalette.white.copy(alpha = 0.12f)
+
+/** 물 위에서 가장 먼저 눌러 볼 것과 고른 것. 앱의 파란 버튼은 물빛에 묻힌다. */
+internal val waterAccentFill = JellyTubePalette.gray100
+internal val waterAccentContent = JellyTubePalette.deepSea100
