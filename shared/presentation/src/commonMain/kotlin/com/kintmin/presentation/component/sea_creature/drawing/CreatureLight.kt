@@ -23,15 +23,11 @@ internal inline fun SeaPen.lit(light: Paint, alpha: Float, drawBody: () -> Unit)
     scope.drawContext.canvas.withSaveLayer(scope.size.toRect(), light) { drawBody() }
 }
 
-/** 생물의 뒤에서 번지는 빛. */
 internal fun SeaPen.halo(at: Offset, radius: Float, alpha: Float) = glow(at, radius, HALO, alpha)
 
-/** 생물에게서 퍼지는 고리. */
 internal fun SeaPen.ring(at: Offset, radius: Float, width: Float, alpha: Float) =
     scope.drawCircle(LIGHT, radius, at, alpha = alpha, style = Stroke(width))
 
-/** 생물만 보이게 물을 어둡게 가린다. */
 internal fun SeaPen.darken(alpha: Float) = scope.drawRect(NIGHT, alpha = alpha)
 
-/** 온 화면이 한 번 밝아진다. */
 internal fun SeaPen.flash(alpha: Float) = scope.drawRect(LIGHT, alpha = alpha)

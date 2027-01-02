@@ -9,11 +9,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
@@ -28,6 +26,7 @@ import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.domain.ear_training.rule.GrowthTimeline
 import com.kintmin.presentation.animation.MovingCanvas
+import com.kintmin.presentation.animation.unobservedUntil
 import com.kintmin.presentation.component.sea_creature.drawing.SeaPen
 import com.kintmin.presentation.component.sea_creature.drawing.airBubble
 import com.kintmin.presentation.component.sea_creature.drawing.bodyLight
@@ -57,11 +56,10 @@ fun GrowingCreatureTank(
     val path = remember { Path() }
     val light = remember { bodyLight() }
     val creature = timeline.growth.creature
-    val isSettled by remember(timeline) { derivedStateOf { seconds.value >= timeline.settledAt } }
+    val playedNow = seconds.unobservedUntil(timeline.settledAt)
     Box(modifier = modifier.clipToBounds()) {
         MovingCanvas(modifier = Modifier.fillMaxSize()) { swimming ->
-            // 시간을 지켜보면 화면이 바뀔 때마다 생물을 다시 그린다. 움직이지 않을 때도 끝난 모습은 그려야 해 끝난 것만 지켜본다.
-            val played = if (isSettled) timeline.settledAt else Snapshot.withoutReadObservation { seconds.value }
+            val played = playedNow()
             val pen = SeaPen(this, path)
             if (hasWater) pen.water(creature.sea)
             pen.lightAndDrifts(creature.sea, swimming)

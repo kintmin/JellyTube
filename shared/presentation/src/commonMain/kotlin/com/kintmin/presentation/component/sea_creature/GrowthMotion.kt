@@ -12,7 +12,6 @@ private const val SLIDE_SECONDS = .042f
 /** 몸이 빛나고 부푼 것이 가라앉을 때까지. */
 private const val SETTLING_SECONDS = 1.4f
 
-/** 다 자라고 움직임이 그치는 때. */
 internal val GrowthTimeline.settledAt: Float get() = glowAt + SETTLING_SECONDS
 
 /** [seconds] 에 보이는 길이(mm). 방울이 들어갈 때마다 제 몫만큼 부드럽게 는다. */

@@ -40,7 +40,6 @@ data class ArcadeRunUiState(
     /** 이 판에서 맞힌 것까지 더해 자란 길이. */
     val growth: SeaCreatureGrowth? get() = previousGrowth?.grownBy(run.growthMillimeters)
 
-    /** 이 판에서 맞힌 만큼 자라는 차례. */
     val growthTimeline: GrowthTimeline? get() = GrowthTimeline.of(previousGrowth, growth, run.hitCount)
 
     /** 스테이지를 섞어 낼 때는 한 번씩만 들려준다. */

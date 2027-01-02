@@ -7,7 +7,6 @@ import androidx.compose.ui.unit.dp
 
 private val AIR = Color(0xFFE6F8FF)
 
-/** 물속의 공기방울 하나. */
 internal fun SeaPen.airBubble(at: Offset, radius: Float, alpha: Float = 1f) {
     val rim = Stroke(width = with(scope) { 1.dp.toPx() })
     dot(at, radius, AIR, alpha = .2f * alpha)

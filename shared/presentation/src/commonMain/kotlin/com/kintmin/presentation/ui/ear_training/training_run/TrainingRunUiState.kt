@@ -40,7 +40,6 @@ data class TrainingRunUiState(
     /** 이번에 맞힌 것까지 더해 자란 길이. */
     val growth: SeaCreatureGrowth? get() = previousGrowth?.grownBy(run.growthMillimeters)
 
-    /** 이번에 맞힌 만큼 자라는 차례. */
     val growthTimeline: GrowthTimeline? get() = GrowthTimeline.of(previousGrowth, growth, run.results.count { it })
 
     /** 오늘의 연습에서 이어서 할 것. */

@@ -5,7 +5,6 @@ import com.kintmin.domain.ear_training.model.SeaCreature
 /** 새로운 생물 [met] 을 만나는 차례. 그림과 소리가 이것으로 때를 맞춘다. 시각은 모두 시작부터 잰 초다. */
 class MeetingTimeline(val met: SeaCreature) {
 
-    /** 바뀌기 전의 생물. */
     val previous: SeaCreature = SeaCreature.entries[met.ordinal - 1]
 
     /** 몸이 부풀며 빛나는 박. 뒤로 갈수록 촘촘하다. */

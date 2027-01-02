@@ -44,7 +44,6 @@ class GrowthTimeline private constructor(val previous: SeaCreatureGrowth, val gr
         gaps.dropLast(1).runningFold(FIRST_GULP_SECONDS) { at, gap -> at + gap / gaps.sum() * total }
     }
 
-    /** 다 들어가 몸이 한 번 빛나는 때. */
     val glowAt: Float = gulps.last() + BEFORE_GLOW_SECONDS
 
     /** 이번에 지나온 표지. 여럿을 지났으면 마지막 것이다. */

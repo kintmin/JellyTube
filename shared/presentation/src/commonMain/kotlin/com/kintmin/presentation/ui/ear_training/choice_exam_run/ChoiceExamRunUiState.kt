@@ -47,6 +47,5 @@ data class ChoiceExamRunUiState(
             return previousGrowth?.grownBy(session.growthMillimeters)
         }
 
-    /** 이번에 맞힌 만큼 자라는 차례. */
     val growthTimeline: GrowthTimeline? get() = GrowthTimeline.of(previousGrowth, growth, correctCount)
 }

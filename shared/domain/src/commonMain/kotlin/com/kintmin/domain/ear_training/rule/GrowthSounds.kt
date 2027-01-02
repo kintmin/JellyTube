@@ -38,7 +38,6 @@ private val Sea.register: Register
         Sea.DEEP -> Register(listOf(43, 45, 48, 50, 52, 55, 57, 60, 62, 64, 67, 69), listOf(36, 43, 48, 55, 60, 64, 67, 72), waypointRoot = 48)
     }
 
-/** 아케이드에서 맞힌 순간, 방울 하나를 삼키는 소리. */
 fun hitSoundIn(sea: Sea): CueSound = BubblePcm(listOf(HIT_BUBBLE_SECONDS - SOUND_LEAD_SECONDS), sea, HIT_PEAK).let { bubble ->
     CueSound(score = MelodyScore(layers = listOf(bubble.toLayer())), pcm = bubble)
 }

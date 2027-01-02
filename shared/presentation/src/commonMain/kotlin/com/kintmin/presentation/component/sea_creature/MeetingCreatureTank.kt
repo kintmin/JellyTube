@@ -17,7 +17,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -33,6 +32,7 @@ import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.ear_training.model.SeaCreature
 import com.kintmin.domain.ear_training.rule.MeetingTimeline
 import com.kintmin.presentation.animation.MovingCanvas
+import com.kintmin.presentation.animation.unobservedUntil
 import com.kintmin.presentation.component.sea_creature.drawing.RisingBubbles
 import com.kintmin.presentation.component.sea_creature.drawing.SeaPen
 import com.kintmin.presentation.component.sea_creature.drawing.bodyLight
@@ -100,15 +100,14 @@ private fun SeaPen.lightBehindBody(timeline: MeetingTimeline, played: Float) {
 private fun ChangingBody(timeline: MeetingTimeline, seconds: State<Float>, modifier: Modifier = Modifier) {
     val path = remember { Path() }
     val light = remember { bodyLight() }
-    val isSettled by remember(timeline) { derivedStateOf { seconds.value >= timeline.endAt } }
+    val playedNow = seconds.unobservedUntil(timeline.endAt)
     MovingCanvas(
         modifier = modifier.graphicsLayer {
             scaleX = timeline.bodyScaleAt(seconds.value)
             scaleY = scaleX
         },
     ) { swimming ->
-        // 시간을 지켜보면 화면이 바뀔 때마다 생물을 다시 그린다. 움직이지 않을 때도 끝난 모습은 그려야 해 끝난 것만 지켜본다.
-        val played = if (isSettled) timeline.endAt else Snapshot.withoutReadObservation { seconds.value }
+        val played = playedNow()
         val pen = SeaPen(this, path)
         val whiteness = timeline.whitenessAt(played)
         if (whiteness < 1) pen.creature(if (played < timeline.burstAt) timeline.previous else timeline.met, swimming)

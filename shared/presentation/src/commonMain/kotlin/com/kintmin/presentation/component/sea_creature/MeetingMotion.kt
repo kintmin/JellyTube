@@ -9,7 +9,6 @@ import kotlin.math.exp
 private const val FIRST_GLIMPSE_BEAT = 5
 private const val DARKNESS = .62f
 
-/** 지금 몸에 비치는 윤곽. */
 internal fun MeetingTimeline.silhouetteAt(seconds: Float): SeaCreature {
     val beat = beatAt(seconds)
     val isGlimpse = beat >= FIRST_GLIMPSE_BEAT && (beat - FIRST_GLIMPSE_BEAT) % 2 == 0
