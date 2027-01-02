@@ -43,6 +43,7 @@ fun PlaylistDetailListEmptyView(
 private fun PlaylistType?.emptyDescription(): String = when (this) {
     PlaylistType.FAVORITE, PlaylistType.SECRET_FAVORITE -> "재생 화면에서 하트를 누르면 여기에 모입니다"
     PlaylistType.KARAOKE -> "미디어 세부정보에서 TJ 노래방 번호를 연동하면 여기에 모입니다"
+    PlaylistType.MELODY -> "음악 만들기에서 곡으로 저장하면 여기에 모입니다"
     else -> "곡을 담아 두면 한 번에 재생할 수 있습니다"
 }
 

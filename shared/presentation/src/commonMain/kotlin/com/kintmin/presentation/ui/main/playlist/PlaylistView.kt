@@ -132,7 +132,7 @@ fun PlaylistView(
         // 가장자리 여백은 각 항목이 자기 안쪽 패딩으로 만든다.
         contentPadding = PaddingValues(vertical = 8.dp),
     ) {
-        // 라이브러리가 비어 있다는 것은 아직 안 읽혔다는 뜻이다 — 시스템 플레이리스트 셋은 앱 시작 때
+        // 라이브러리가 비어 있다는 것은 아직 안 읽혔다는 뜻이다 — 시스템 플레이리스트는 앱 시작 때
         // 보장되지만 비동기로 들어가 첫 방출에는 없을 수 있다. 그때 항목을 두면 빈 상태가 깜박이고,
         // 머리말에 스크롤이 붙어 뒤이어 위로 끼어드는 라이브러리가 화면 밖으로 밀린다.
         if (libraryItems.isEmpty()) return@LazyVerticalGrid

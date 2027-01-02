@@ -18,7 +18,9 @@ data class PlaylistItemUiState(
     val isDownloadTarget: Boolean = false,
 ) {
     val isBasePlaylist: Boolean get() = type.isSystem
-    val isHiddenInLibrary: Boolean get() = type == PlaylistType.KARAOKE && audioMediaCount == 0
+    val isHiddenInLibrary: Boolean
+        get() = audioMediaCount == 0 &&
+            (type == PlaylistType.UNCATEGORIZED || type == PlaylistType.KARAOKE || type == PlaylistType.MELODY)
     val summaryString: String get() = "${audioMediaCount}곡 · ${playlistDuration.to_hh_colon_mm_colon_ss()}"
     val countString: String get() = if (audioMediaCount == 0) "비어 있음" else "${audioMediaCount}곡"
 

@@ -9,7 +9,7 @@ import com.kintmin.domain.melody_studio.repository.MelodyProjectRepository
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
 import kotlinx.coroutines.flow.first
 
-/** [newMediaName] 이 없으면 원래 곡의 소리를 바꾸고, 있으면 그 이름의 새 곡을 다운로드 설정대로 담는다. */
+/** [newMediaName] 이 없으면 원래 곡의 소리를 바꾸고, 있으면 그 이름의 새 곡을 만든다. */
 class SaveMelodyProjectUseCase constructor(
     private val melodyProjectRepository: MelodyProjectRepository,
     private val audioEditRepository: AudioEditRepository,
