@@ -25,6 +25,7 @@ import com.kintmin.presentation.ui.ear_training.arcade_run.ArcadeRunUiState.Phas
 import com.kintmin.presentation.ui.ear_training.arcade_run.navigation.ArcadeRunScreenRoute
 import com.kintmin.presentation.ui.ear_training.common.EarTestPlayer
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState
+import com.kintmin.presentation.ui.ear_training.common.MissedSound
 import com.kintmin.presentation.ui.ear_training.common.question.AnswerIntent
 import com.kintmin.presentation.ui.ear_training.common.question.AnswerNames
 import com.kintmin.presentation.ui.ear_training.common.question.AskedQuestion
@@ -32,6 +33,9 @@ import com.kintmin.presentation.ui.ear_training.common.question.answerNames
 import com.kintmin.presentation.ui.ear_training.common.question.answeredWith
 import com.kintmin.presentation.ui.ear_training.common.question.soundOf
 import com.kintmin.presentation.ui.ear_training.common.question.updated
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
@@ -43,9 +47,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.TimeSource
 
 class ArcadeRunViewModel(
     private val savedStateHandle: SavedStateHandle,
@@ -61,7 +62,7 @@ class ArcadeRunViewModel(
     val uiState: StateFlow<ArcadeRunUiState> = _uiState.asStateFlow()
 
     private val player = EarTestPlayer(viewModelScope, melodyPlayer, playbackController) { sounding ->
-        _uiState.update { it.copy(sounding = sounding) }
+        _uiState.update { it.copy(sounding = sounding, playingMiss = it.playingMiss.takeIf { sounding != null }) }
     }
 
     private var startedAtMillis: Long = savedStateHandle[STARTED_AT] ?: nowMillis()
@@ -90,6 +91,7 @@ class ArcadeRunViewModel(
             ArcadeRunIntent.OnClickListenAgain -> listenAgain()
             ArcadeRunIntent.OnClickSkip -> skip()
             ArcadeRunIntent.OnClickRestart -> restart()
+            is ArcadeRunIntent.OnClickMissedSound -> playMiss(intent.sound)
             ArcadeRunIntent.OnPause -> pause()
             ArcadeRunIntent.OnResume -> resume()
             ArcadeRunIntent.OnQuit -> _uiState.update { it.copy(isPaused = false) }
@@ -126,7 +128,12 @@ class ArcadeRunViewModel(
     private fun grade(answered: ArcadeQuestion) {
         val state = _uiState.value
         if (state.isPaused || state.phase != Phase.ASKING) return
-        val graded = state.copy(run = state.run.answered(answered.isCorrect), phase = Phase.GRADED, question = answered)
+        val graded = state.copy(
+            run = state.run.answered(answered.isCorrect),
+            phase = Phase.GRADED,
+            question = answered,
+            misses = if (answered.isCorrect) state.misses else state.misses + ArcadeMiss(state.stage.lesson, answered.missedSounds()),
+        )
         _uiState.value = graded
         record(graded)
         proceed()
@@ -169,6 +176,16 @@ class ArcadeRunViewModel(
         proceed()
     }
 
+    private fun playMiss(sound: MissedSound) {
+        val state = _uiState.value
+        if (state.phase != Phase.OVER) return
+        val isPlaying = state.playingMiss == sound
+        player.stop()
+        if (isPlaying) return
+        player.play(EarTestPart.SOLUTION, sound.sound)
+        _uiState.update { it.copy(playingMiss = sound) }
+    }
+
     private fun pause() {
         val state = _uiState.value
         // 가려진 동안 앱이 종료되면 이것으로 하던 판을 잇는다. 시작하기 전의 기록은 다시 읽으면 이 판에서 답한 것이 섞인다.
@@ -177,7 +194,10 @@ class ArcadeRunViewModel(
         savedStateHandle[STARTED_AT] = startedAtMillis
         savedStateHandle[PREVIOUS_BEST] = state.previousBest
         savedStateHandle[PREVIOUS_LENGTH] = state.previousGrowth?.lengthMillimeters
-        if (state.phase == Phase.OVER) return
+        if (state.phase == Phase.OVER) {
+            player.stop()
+            return
+        }
         stopProgress()
         _uiState.update { it.copy(isPaused = true) }
     }

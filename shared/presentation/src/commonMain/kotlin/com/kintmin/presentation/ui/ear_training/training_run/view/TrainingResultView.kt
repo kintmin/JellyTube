@@ -10,6 +10,7 @@ import com.kintmin.domain.ear_training.model.Training
 import com.kintmin.domain.ear_training.model.TrainingTask
 import com.kintmin.domain.ear_training.rule.TrainingRun
 import com.kintmin.presentation.ui.ear_training.common.EarResultScaffold
+import com.kintmin.presentation.ui.ear_training.common.MissedSound
 import com.kintmin.presentation.ui.ear_training.training_run.TrainingRunUiState
 
 @Composable
@@ -19,6 +20,8 @@ internal fun TrainingResultView(
     onClickLeave: () -> Unit,
     onClickNext: (TrainingTask) -> Unit,
     onClickRestart: () -> Unit,
+    onClickMissedSound: (MissedSound) -> Unit,
+    onClickNote: () -> Unit,
 ) {
     EarResultScaffold(
         growth = data.growth,
@@ -31,7 +34,15 @@ internal fun TrainingResultView(
                 onClickRestart = onClickRestart,
             )
         },
-        content = { modifier -> TrainingResultTextView(modifier = modifier, data = data, training = training) },
+        content = { modifier ->
+            TrainingResultTextView(
+                modifier = modifier,
+                data = data,
+                training = training,
+                onClickMissedSound = onClickMissedSound,
+                onClickNote = onClickNote,
+            )
+        },
     )
 }
 
@@ -51,10 +62,13 @@ private fun TrainingResultViewPreview() {
                 progresses = mapOf(lesson to LessonProgress(passedAtMillis = 1, reviewCount = 0, daysUntilReview = 1)),
                 confusedPairs = emptyList(),
                 dailyTasks = emptyList(),
+                doneDailyTaskCount = 1,
             ),
             onClickLeave = {},
             onClickNext = {},
             onClickRestart = {},
+            onClickMissedSound = {},
+            onClickNote = {},
         )
     }
 }

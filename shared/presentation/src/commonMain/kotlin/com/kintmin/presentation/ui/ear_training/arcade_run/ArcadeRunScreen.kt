@@ -43,7 +43,7 @@ import org.koin.compose.viewmodel.koinViewModel
 private const val SINK_MILLIS = 600
 
 @Composable
-fun ArcadeRunScreen(navigateToBack: () -> Unit, navigateToLesson: (EarLesson) -> Unit) {
+fun ArcadeRunScreen(navigateToBack: () -> Unit, navigateToLesson: (EarLesson) -> Unit, navigateToWrongAnswerNote: () -> Unit) {
     val viewModel = koinViewModel<ArcadeRunViewModel>()
     val data by viewModel.uiState.collectAsState()
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
@@ -51,6 +51,7 @@ fun ArcadeRunScreen(navigateToBack: () -> Unit, navigateToLesson: (EarLesson) ->
     ArcadeRunScreen(
         navigateToBack = navigateToBack,
         navigateToLesson = navigateToLesson,
+        navigateToWrongAnswerNote = navigateToWrongAnswerNote,
         data = data,
         sendIntent = viewModel::sendIntent,
     )
@@ -74,6 +75,7 @@ fun ArcadeRunScreen(navigateToBack: () -> Unit, navigateToLesson: (EarLesson) ->
 fun ArcadeRunScreen(
     navigateToBack: () -> Unit,
     navigateToLesson: (EarLesson) -> Unit,
+    navigateToWrongAnswerNote: () -> Unit,
     data: ArcadeRunUiState,
     sendIntent: (ArcadeRunIntent) -> Unit,
 ) {
@@ -116,7 +118,14 @@ fun ArcadeRunScreen(
             )
         }
         when {
-            data.phase == Phase.OVER -> ArcadeResultView(modifier = contentModifier, data = data, onClickPractice = navigateToLesson)
+            data.phase == Phase.OVER -> ArcadeResultView(
+                modifier = contentModifier,
+                data = data,
+                onClickMissedSound = { sendIntent(ArcadeRunIntent.OnClickMissedSound(it)) },
+                onClickNote = navigateToWrongAnswerNote,
+                onClickPractice = navigateToLesson,
+            )
+
             isLandscapeWindow() -> Row(modifier = contentModifier) {
                 stage(Modifier.width(SideColumnWidth).fillMaxHeight())
                 Box(modifier = Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) { choices() }
@@ -138,6 +147,7 @@ private fun ArcadeRunScreenPreview() {
         ArcadeRunScreen(
             navigateToBack = {},
             navigateToLesson = {},
+            navigateToWrongAnswerNote = {},
             data = ArcadeRunUiState.of(game = null).copy(phase = Phase.ASKING),
             sendIntent = {},
         )

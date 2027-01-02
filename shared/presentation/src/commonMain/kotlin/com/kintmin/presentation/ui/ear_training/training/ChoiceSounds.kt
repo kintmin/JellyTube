@@ -3,6 +3,7 @@ package com.kintmin.presentation.ui.ear_training.training
 import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.EarTestSound
 import com.kintmin.domain.ear_training.model.LessonQuestions
+import com.kintmin.domain.ear_training.model.PitchQuestion
 import com.kintmin.domain.ear_training.rule.nextChoiceQuestion
 import com.kintmin.domain.ear_training.rule.nextPitchQuestion
 import com.kintmin.domain.ear_training.rule.soundOf
@@ -12,9 +13,11 @@ import com.kintmin.domain.ear_training.rule.soundOfChoice
 internal fun LessonQuestions.choiceSounds(): List<EarTestSound> {
     if (this is LessonQuestions.Pitches) {
         val question = nextPitchQuestion(this, previous = null)
-        // 으뜸음에서 얼마나 떨어졌는지로 알아듣는 음이라, 음만 울려서는 견줄 수 없다.
-        return keys.sorted().map { question.copy(midis = listOf(question.midiOf(it))).soundOf(EarTestPart.WHOLE) }
+        return keys.sorted().map(question::soundFromTonicTo)
     }
     val question = nextChoiceQuestion(this, previous = null)
     return question.choiceNames.indices.map(question::soundOfChoice)
 }
+
+/** 으뜸음에 이어 [key] 의 음을 낸다. 으뜸음에서 얼마나 떨어졌는지로 알아듣는 음이라, 음만 울려서는 견줄 수 없다. */
+internal fun PitchQuestion.soundFromTonicTo(key: Int): EarTestSound = copy(midis = listOf(midiOf(key))).soundOf(EarTestPart.WHOLE)

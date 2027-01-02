@@ -34,7 +34,7 @@ class LessonViewModelTest {
     private val dispatcher = UnconfinedTestDispatcher()
     private val melodyPlayer = VirtualMelodyPlayer(dispatcher.scheduler)
     private val fetchTrainingFlow = mockk<FetchTrainingFlowUseCase> {
-        every { this@mockk.invoke() } returns flowOf(Training(emptyMap(), emptyList(), emptyList()))
+        every { this@mockk.invoke() } returns flowOf(Training(emptyMap(), emptyList(), emptyList(), doneDailyTaskCount = 0))
     }
 
     private fun viewModel(lesson: EarLesson): LessonViewModel {

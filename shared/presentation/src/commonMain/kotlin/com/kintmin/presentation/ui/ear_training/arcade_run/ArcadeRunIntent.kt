@@ -2,6 +2,7 @@ package com.kintmin.presentation.ui.ear_training.arcade_run
 
 import com.kintmin.domain.ear_training.model.RhythmHit
 import com.kintmin.presentation.mvi.ThrottledIntent
+import com.kintmin.presentation.ui.ear_training.common.MissedSound
 
 sealed interface ArcadeRunIntent {
 
@@ -21,6 +22,9 @@ sealed interface ArcadeRunIntent {
     data object OnClickRestart : ArcadeRunIntent, ThrottledIntent {
         override val throttleKey: Any get() = OnClickSkip
     }
+
+    /** 끝난 판에서 틀린 소리를 다시 듣거나, 울리고 있으면 멈춘다. */
+    data class OnClickMissedSound(val sound: MissedSound) : ArcadeRunIntent
 
     data object OnPause : ArcadeRunIntent
     data object OnResume : ArcadeRunIntent

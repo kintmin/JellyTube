@@ -17,13 +17,14 @@ import com.kintmin.presentation.ui.ear_training.training_run.view.TrainingResult
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun TrainingRunScreen(navigateToBack: () -> Unit, navigateToNextTask: (TrainingTask) -> Unit) {
+fun TrainingRunScreen(navigateToBack: () -> Unit, navigateToNextTask: (TrainingTask) -> Unit, navigateToWrongAnswerNote: () -> Unit) {
     val viewModel = koinViewModel<TrainingRunViewModel>()
     val data by viewModel.uiState.collectAsState()
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.sendIntent(TrainingRunIntent.OnStop) }
     TrainingRunScreen(
         navigateToBack = navigateToBack,
         navigateToNextTask = navigateToNextTask,
+        navigateToWrongAnswerNote = navigateToWrongAnswerNote,
         data = data,
         sendIntent = viewModel::sendIntent,
     )
@@ -33,6 +34,7 @@ fun TrainingRunScreen(navigateToBack: () -> Unit, navigateToNextTask: (TrainingT
 fun TrainingRunScreen(
     navigateToBack: () -> Unit,
     navigateToNextTask: (TrainingTask) -> Unit,
+    navigateToWrongAnswerNote: () -> Unit,
     data: TrainingRunUiState,
     sendIntent: (TrainingRunIntent) -> Unit,
 ) {
@@ -44,6 +46,8 @@ fun TrainingRunScreen(
             onClickLeave = navigateToBack,
             onClickNext = navigateToNextTask,
             onClickRestart = { sendIntent(TrainingRunIntent.OnClickRestart) },
+            onClickMissedSound = { sendIntent(TrainingRunIntent.OnClickMissedSound(it)) },
+            onClickNote = navigateToWrongAnswerNote,
         )
         return
     }
@@ -65,6 +69,7 @@ private fun TrainingRunScreenPreview() {
         TrainingRunScreen(
             navigateToBack = {},
             navigateToNextTask = {},
+            navigateToWrongAnswerNote = {},
             data = TrainingRunUiState(
                 run = TrainingRun(TrainingTask.Review(EarLesson.CHORD_TRIAD), listOf(true, false, true)),
                 isDaily = true,

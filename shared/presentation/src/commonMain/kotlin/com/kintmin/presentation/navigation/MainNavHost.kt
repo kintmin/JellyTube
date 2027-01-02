@@ -479,6 +479,9 @@ fun MainNavHost(
             navigateToLesson = { lesson ->
                 navController.navigateToLessonScreen(lesson, isDaily = false, singleTopRestoring)
             },
+            navigateToWrongAnswerNote = {
+                navController.navigateToWrongAnswerNoteScreen(singleTopRestoring)
+            },
         )
         trainingScreen(
             navigateToBack = { navController.popBackStack() },
@@ -552,6 +555,9 @@ fun MainNavHost(
                         launchSingleTop = true
                     },
                 )
+            },
+            navigateToWrongAnswerNote = {
+                navController.navigateToWrongAnswerNoteScreen(singleTopRestoring)
             },
         )
         absolutePitchScreen(

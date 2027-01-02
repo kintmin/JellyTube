@@ -2,6 +2,7 @@ package com.kintmin.presentation.ui.ear_training.training_run
 
 import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.presentation.mvi.ThrottledIntent
+import com.kintmin.presentation.ui.ear_training.common.MissedSound
 import com.kintmin.presentation.ui.ear_training.common.question.AnswerIntent
 
 sealed interface TrainingRunIntent {
@@ -12,6 +13,9 @@ sealed interface TrainingRunIntent {
     data class OnClickListen(val part: EarTestPart) : TrainingRunIntent
 
     data object OnClickRestart : TrainingRunIntent, ThrottledIntent
+
+    /** 끝난 뒤에 틀린 소리를 다시 듣거나, 울리고 있으면 멈춘다. */
+    data class OnClickMissedSound(val sound: MissedSound) : TrainingRunIntent
 
     data object OnStop : TrainingRunIntent
 

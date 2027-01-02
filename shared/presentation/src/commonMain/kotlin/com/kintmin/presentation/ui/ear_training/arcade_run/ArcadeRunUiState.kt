@@ -9,12 +9,14 @@ import com.kintmin.domain.ear_training.rule.arcadeStagesOf
 import com.kintmin.domain.ear_training.rule.growthMillimeters
 import com.kintmin.presentation.ui.ear_training.common.AnswerMark
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Sounding
+import com.kintmin.presentation.ui.ear_training.common.MissedSound
 
 /**
  * [question] 은 묻고 있거나 방금 답한 문제이고, 소개하는 동안에는 견줄 소리를 들려주는 문제다. [playedChoice] 는 소개나
  * 풀이에서 지금이나 방금 들려준 보기의 자리다. [previousBest] 는 이 판을 시작하기 전의 최고 기록이다.
- * [previousGrowth] 는 이 판을 시작하기 전에 바다 생물이 자란 길이이고, 아직 읽지 못했으면 null 이다. [newBadges] 는 이 판에서 받은
- * 뱃지이고, 판이 끝나야 있다.
+ * [previousGrowth] 는 이 판을 시작하기 전에 바다 생물이 자란 길이이고, 아직 읽지 못했으면 null 이다. [misses] 는 이 판에서 틀린
+ * 문제이고, 앱이 종료됐다 열리면 그 뒤에 틀린 것만 있다. [playingMiss] 는 그 가운데 다시 듣고 있는 소리다. [newBadges] 는 이 판에서
+ * 받은 뱃지이고, 판이 끝나야 있다.
  */
 data class ArcadeRunUiState(
     val game: ArcadeGame?,
@@ -24,6 +26,8 @@ data class ArcadeRunUiState(
     val phase: Phase,
     val previousBest: Int = 0,
     val previousGrowth: SeaCreatureGrowth? = null,
+    val misses: List<ArcadeMiss> = emptyList(),
+    val playingMiss: MissedSound? = null,
     val newBadges: List<Badge> = emptyList(),
     val playedChoice: Int? = null,
     val sounding: Sounding? = null,

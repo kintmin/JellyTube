@@ -32,8 +32,16 @@ fun NavController.navigateToTrainingRunScreen(task: TrainingTask, isDaily: Boole
     navOptions,
 )
 
-fun NavGraphBuilder.trainingRunScreen(navigateToBack: () -> Unit, navigateToNextTask: (TrainingTask) -> Unit) {
+fun NavGraphBuilder.trainingRunScreen(
+    navigateToBack: () -> Unit,
+    navigateToNextTask: (TrainingTask) -> Unit,
+    navigateToWrongAnswerNote: () -> Unit,
+) {
     composable<TrainingRunScreenRoute> {
-        TrainingRunScreen(navigateToBack = navigateToBack, navigateToNextTask = navigateToNextTask)
+        TrainingRunScreen(
+            navigateToBack = navigateToBack,
+            navigateToNextTask = navigateToNextTask,
+            navigateToWrongAnswerNote = navigateToWrongAnswerNote,
+        )
     }
 }

@@ -153,6 +153,7 @@ private val previewTraining = Training(
     progresses = mapOf(EarLesson.INTERVAL_THIRD to LessonProgress(passedAtMillis = 0, reviewCount = 0, daysUntilReview = 0)),
     confusedPairs = emptyList(),
     dailyTasks = listOf(TrainingTask.Review(EarLesson.INTERVAL_THIRD), TrainingTask.Lesson(EarLesson.INTERVAL_FIFTH)),
+    doneDailyTaskCount = 0,
 )
 
 @Preview

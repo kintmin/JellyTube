@@ -19,6 +19,7 @@ import com.kintmin.presentation.port.playback.MelodyPlayer
 import com.kintmin.presentation.port.playback.PlaybackController
 import com.kintmin.presentation.ui.ear_training.common.EarTestPlayer
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
+import com.kintmin.presentation.ui.ear_training.common.MissedSound
 import com.kintmin.presentation.ui.ear_training.common.question.AnswerIntent
 import com.kintmin.presentation.ui.ear_training.common.question.AskedQuestion
 import com.kintmin.presentation.ui.ear_training.common.question.answerNames
@@ -27,6 +28,8 @@ import com.kintmin.presentation.ui.ear_training.common.question.nextAskedQuestio
 import com.kintmin.presentation.ui.ear_training.common.question.soundOf
 import com.kintmin.presentation.ui.ear_training.common.question.updated
 import com.kintmin.presentation.ui.ear_training.training_run.navigation.TrainingRunScreenRoute
+import kotlin.time.Clock
+import kotlin.time.TimeSource
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
@@ -37,8 +40,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.time.Clock
-import kotlin.time.TimeSource
 
 class TrainingRunViewModel(
     private val savedStateHandle: SavedStateHandle,
@@ -55,7 +56,9 @@ class TrainingRunViewModel(
     val uiState: StateFlow<TrainingRunUiState> = _uiState.asStateFlow()
 
     private val player = EarTestPlayer(viewModelScope, melodyPlayer, playbackController) { sounding ->
-        _uiState.update { it.copy(asked = it.asked.updated(sounding = sounding)) }
+        _uiState.update {
+            it.copy(asked = it.asked.updated(sounding = sounding), playingMiss = it.playingMiss.takeIf { sounding != null })
+        }
     }
 
     private var askedAt = TimeSource.Monotonic.markNow()
@@ -66,7 +69,7 @@ class TrainingRunViewModel(
 
     init {
         intents.collectIntents(viewModelScope, ::handleIntent)
-        if (_uiState.value.previousGrowth == null) loadPreviousGrowth()
+        if (_uiState.value.previousGrowth == null) loadBeforeStart()
         if (_uiState.value.run.isOver) finish()
     }
 
@@ -81,14 +84,21 @@ class TrainingRunViewModel(
                 if (_uiState.value.asked.state.sounding?.part == intent.part) player.stop() else play(intent.part)
             is TrainingRunIntent.OnAnswer -> answer(intent.answer)
             TrainingRunIntent.OnClickRestart -> restart()
+            is TrainingRunIntent.OnClickMissedSound -> playMiss(intent.sound)
             TrainingRunIntent.OnStop -> player.stop()
         }
     }
 
-    private fun loadPreviousGrowth() {
+    /** 답하기 시작하면 그 답이 섞이는 것을 먼저 읽어 둔다. */
+    private fun loadBeforeStart() {
         viewModelScope.launch {
             val growth = fetchSeaCreatureGrowthFlowUseCase().first()
-            _uiState.update { it.copy(previousGrowth = growth) }
+            val dailyOrder = if (_uiState.value.isDaily) {
+                fetchTrainingFlowUseCase().first().run { DailyOrder(doneDailyTaskCount + 1, doneDailyTaskCount + dailyTasks.size) }
+            } else {
+                null
+            }
+            _uiState.update { it.copy(previousGrowth = growth, dailyOrder = dailyOrder) }
             saveRun()
         }
     }
@@ -118,7 +128,11 @@ class TrainingRunViewModel(
     /** 맞힌 문제는 풀이를 저절로 들려주지 않는다. */
     private fun grade(state: TrainingRunUiState) {
         val isCorrect = state.asked.state.isCorrect
-        val graded = state.copy(run = state.run.answered(isCorrect), asked = state.asked.updated(phase = Phase.GRADED))
+        val graded = state.copy(
+            run = state.run.answered(isCorrect),
+            asked = state.asked.updated(phase = Phase.GRADED),
+            misses = state.misses + listOfNotNull(if (isCorrect) null else state.asked.missedSounds(state.run.task.lesson.questions)),
+        )
         _uiState.value = graded
         record(graded)
         saveRun()
@@ -179,6 +193,14 @@ class TrainingRunViewModel(
         saveRun()
     }
 
+    private fun playMiss(sound: MissedSound) {
+        val isPlaying = _uiState.value.playingMiss == sound
+        player.stop()
+        if (isPlaying) return
+        player.play(EarTestPart.SOLUTION, sound.sound)
+        _uiState.update { it.copy(playingMiss = sound) }
+    }
+
     private fun play(part: EarTestPart) = player.play(part, _uiState.value.asked.soundOf(part))
 
     /** 앱이 종료돼도 이것으로 풀던 것을 잇는다. 시작하기 전의 길이는 다시 읽으면 이번에 맞힌 것이 섞인다. */
@@ -187,6 +209,7 @@ class TrainingRunViewModel(
         savedStateHandle[RESULTS] = state.run.results.toBooleanArray()
         savedStateHandle[STARTED_AT] = state.startedAtMillis
         savedStateHandle[PREVIOUS_LENGTH] = state.previousGrowth?.lengthMillimeters
+        savedStateHandle[DAILY_ORDER] = state.dailyOrder?.run { intArrayOf(order, count) }
     }
 
     private fun savedRun(): TrainingRunUiState {
@@ -196,6 +219,7 @@ class TrainingRunViewModel(
             isDaily = route.isDaily,
             startedAtMillis = savedStateHandle[STARTED_AT] ?: nowMillis(),
             previousGrowth = savedStateHandle.get<Int>(PREVIOUS_LENGTH)?.let(::SeaCreatureGrowth),
+            dailyOrder = savedStateHandle.get<IntArray>(DAILY_ORDER)?.let { (order, count) -> DailyOrder(order, count) },
         )
     }
 
@@ -210,5 +234,6 @@ class TrainingRunViewModel(
         const val RESULTS = "results"
         const val STARTED_AT = "startedAt"
         const val PREVIOUS_LENGTH = "previousLength"
+        const val DAILY_ORDER = "dailyOrder"
     }
 }

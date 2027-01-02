@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -35,23 +37,35 @@ import com.kintmin.presentation.component.core.BottomActionBarDefaults
 import com.kintmin.presentation.component.core.BottomActionButton
 import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.ui.ear_training.arcade.title
+import com.kintmin.presentation.ui.ear_training.common.MissedSound
+import com.kintmin.presentation.ui.ear_training.common.MissedSoundsView
 import com.kintmin.presentation.ui.ear_training.common.NewBadgesView
-import com.kintmin.presentation.ui.ear_training.rhythm_test.missedCellsText
+import com.kintmin.presentation.ui.ear_training.common.NotedRow
+import com.kintmin.presentation.ui.ear_training.common.previewMissedSounds
+import com.kintmin.presentation.ui.ear_training.common.waterAccentContent
+import com.kintmin.presentation.ui.ear_training.common.waterAccentFill
 
 private val CARD_MAX_WIDTH = 480.dp
 
 @Composable
-internal fun ArcadeResultView(data: ArcadeRunUiState, onClickPractice: (EarLesson) -> Unit, modifier: Modifier = Modifier) {
+internal fun ArcadeResultView(
+    data: ArcadeRunUiState,
+    onClickMissedSound: (MissedSound) -> Unit,
+    onClickNote: () -> Unit,
+    onClickPractice: (EarLesson) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val contentModifier = modifier.padding(horizontal = screenHorizontalMargin)
+    val cards = @Composable { ResultCards(data, onClickMissedSound, onClickNote, onClickPractice) }
     if (isLandscapeWindow()) {
         Row(modifier = contentModifier, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             ResultColumn(modifier = Modifier.weight(1f)) { ReachedDepth(data = data) }
-            ResultColumn(modifier = Modifier.weight(1f)) { ResultCards(data, onClickPractice) }
+            ResultColumn(modifier = Modifier.weight(1f)) { cards() }
         }
     } else {
         ResultColumn(modifier = contentModifier) {
             ReachedDepth(modifier = Modifier.padding(bottom = 20.dp), data = data)
-            ResultCards(data, onClickPractice)
+            cards()
         }
     }
 }
@@ -67,7 +81,12 @@ private fun ResultColumn(modifier: Modifier = Modifier, content: @Composable () 
 }
 
 @Composable
-private fun ResultCards(data: ArcadeRunUiState, onClickPractice: (EarLesson) -> Unit) {
+private fun ResultCards(
+    data: ArcadeRunUiState,
+    onClickMissedSound: (MissedSound) -> Unit,
+    onClickNote: () -> Unit,
+    onClickPractice: (EarLesson) -> Unit,
+) {
     val cardModifier = Modifier.widthIn(max = CARD_MAX_WIDTH).fillMaxWidth()
     val previous = data.previousGrowth
     val growth = data.growth
@@ -75,16 +94,44 @@ private fun ResultCards(data: ArcadeRunUiState, onClickPractice: (EarLesson) -> 
         ArcadeGrowthCard(modifier = cardModifier, previous = previous, growth = growth)
     }
     if (data.newBadges.isNotEmpty()) {
-        Surface(
-            modifier = cardModifier,
-            shape = MaterialTheme.shapes.large,
-            color = JellyTubeTheme.colors.overlayScrimSoft,
-            contentColor = JellyTubeTheme.colors.overlayContent,
-        ) {
-            NewBadgesView(modifier = Modifier.padding(20.dp), badges = data.newBadges)
+        ResultCard(modifier = cardModifier) { NewBadgesView(modifier = Modifier.padding(20.dp), badges = data.newBadges) }
+    }
+    if (data.misses.isNotEmpty()) {
+        ResultCard(modifier = cardModifier) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                MissedSoundsView(
+                    title = "이번 판에서 틀린 소리",
+                    misses = data.misses.map { it.sounds },
+                    playing = data.playingMiss,
+                    onClickSound = onClickMissedSound,
+                )
+                // 오답노트는 견줄 두 소리가 있는 것만 모은다.
+                if (data.misses.any { it.lesson.questions.soundKind != null }) {
+                    NotedRow { OnWaterButton(text = "풀어 보기", onClick = onClickNote) }
+                } else {
+                    OnWaterButton(modifier = Modifier.fillMaxWidth(), text = "이 소리 연습하기", onClick = { onClickPractice(data.misses.last().lesson) })
+                }
+            }
         }
     }
-    data.question.missText?.let { LastMissCard(modifier = cardModifier, data = data, missText = it, onClickPractice = onClickPractice) }
+}
+
+@Composable
+private fun ResultCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) = Surface(
+    modifier = modifier,
+    shape = MaterialTheme.shapes.large,
+    color = JellyTubeTheme.colors.overlayScrimSoft,
+    contentColor = JellyTubeTheme.colors.overlayContent,
+    content = content,
+)
+
+@Composable
+private fun OnWaterButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) = Button(
+    modifier = modifier.heightIn(min = 48.dp),
+    colors = ButtonDefaults.buttonColors(containerColor = waterAccentFill, contentColor = waterAccentContent),
+    onClick = onClick,
+) {
+    Text(text)
 }
 
 @Composable
@@ -98,53 +145,6 @@ private fun ReachedDepth(data: ArcadeRunUiState, modifier: Modifier = Modifier) 
         data.bestText?.let { Text(text = it, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) }
     }
 }
-
-@Composable
-private fun LastMissCard(
-    data: ArcadeRunUiState,
-    missText: String,
-    onClickPractice: (EarLesson) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = JellyTubeTheme.colors
-    Surface(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.large,
-        color = colors.overlayScrimSoft,
-        contentColor = colors.overlayContent,
-    ) {
-        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = "마지막으로 틀린 문제",
-                style = MaterialTheme.typography.labelLarge,
-                color = colors.overlayContentSecondary,
-            )
-            Text(text = data.stage.game.title, style = MaterialTheme.typography.titleMedium)
-            Text(
-                modifier = Modifier.padding(top = 8.dp),
-                text = missText,
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            OutlinedButton(
-                modifier = Modifier.padding(top = 12.dp).fillMaxWidth().heightIn(min = 48.dp),
-                colors = JellyTubeButtonColors.secondary(),
-                border = BorderStroke(1.dp, colors.overlayContentMuted),
-                onClick = { onClickPractice(data.stage.lesson) },
-            ) {
-                Text("이 소리 연습하기")
-            }
-        }
-    }
-}
-
-/** 답하지 않은 문제면 null 이다. 끝난 판을 되살리면 새로 낸 문제가 놓인다. */
-private val ArcadeQuestion.missText: String?
-    get() = when (this) {
-        is ArcadeQuestion.Choice ->
-            chosen?.let { "정답: ${question.labelOf(question.answerIndex)}\n고른 답: ${question.labelOf(it)}" }
-
-        is ArcadeQuestion.Grid -> asked.state.takeIf { it.chosenHits.isNotEmpty() }?.missedCellsText
-    }
 
 /** 한 번도 맞히지 못했으면 견줄 기록이 없다. */
 private val ArcadeRunUiState.bestText: String?
@@ -170,6 +170,9 @@ internal fun ArcadeResultActionBar(onClickLeave: () -> Unit, onClickRestart: () 
     }
 }
 
+private val previewMissed = ArcadeRunUiState.of(ArcadeGame.INTERVAL)
+    .copy(misses = listOf(ArcadeMiss(EarLesson.MELODY_OVER_CHORD, previewMissedSounds)))
+
 @Preview
 @Composable
 private fun ArcadeResultViewPreview() {
@@ -179,7 +182,10 @@ private fun ArcadeResultViewPreview() {
                 .copy(
                     previousGrowth = SeaCreatureGrowth(lengthMillimeters = 61),
                     newBadges = listOf(Badge(Achievement.ARCADE_HIT_STREAK, level = 10)),
+                    misses = listOf(ArcadeMiss(EarLesson.INTERVAL_THIRD, previewMissedSounds)),
                 ),
+            onClickMissedSound = {},
+            onClickNote = {},
             onClickPractice = {},
         )
     }
@@ -188,7 +194,7 @@ private fun ArcadeResultViewPreview() {
 @Preview
 @Composable
 private fun ResultCardsPreview() {
-    JellyTubeTheme { ResultColumn { ResultCards(ArcadeRunUiState.of(ArcadeGame.INTERVAL), onClickPractice = {}) } }
+    JellyTubeTheme { ResultColumn { ResultCards(previewMissed, onClickMissedSound = {}, onClickNote = {}, onClickPractice = {}) } }
 }
 
 @Preview
@@ -199,8 +205,14 @@ private fun ReachedDepthPreview() {
 
 @Preview
 @Composable
-private fun LastMissCardPreview() {
-    JellyTubeTheme { LastMissCard(data = ArcadeRunUiState.of(ArcadeGame.INTERVAL), missText = "정답: 높이 뛰었다\n고른 답: 살짝 뛰었다", onClickPractice = {}) }
+private fun ResultCardPreview() {
+    JellyTubeTheme { ResultCard { Text("이번 판에서 틀린 소리") } }
+}
+
+@Preview
+@Composable
+private fun OnWaterButtonPreview() {
+    JellyTubeTheme { OnWaterButton(text = "풀어 보기", onClick = {}) }
 }
 
 @Preview

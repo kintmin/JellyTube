@@ -18,8 +18,16 @@ data class ArcadeRunScreenRoute(val gameName: String? = null) {
 fun NavController.navigateToArcadeRunScreen(game: ArcadeGame?, navOptions: NavOptions) =
     navigate(ArcadeRunScreenRoute(game?.name), navOptions)
 
-fun NavGraphBuilder.arcadeRunScreen(navigateToBack: () -> Unit, navigateToLesson: (EarLesson) -> Unit) {
+fun NavGraphBuilder.arcadeRunScreen(
+    navigateToBack: () -> Unit,
+    navigateToLesson: (EarLesson) -> Unit,
+    navigateToWrongAnswerNote: () -> Unit,
+) {
     composable<ArcadeRunScreenRoute> {
-        ArcadeRunScreen(navigateToBack = navigateToBack, navigateToLesson = navigateToLesson)
+        ArcadeRunScreen(
+            navigateToBack = navigateToBack,
+            navigateToLesson = navigateToLesson,
+            navigateToWrongAnswerNote = navigateToWrongAnswerNote,
+        )
     }
 }

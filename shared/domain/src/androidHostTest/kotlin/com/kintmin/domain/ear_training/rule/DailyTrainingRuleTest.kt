@@ -121,6 +121,25 @@ class DailyTrainingRuleTest {
     }
 
     @Test
+    fun `오늘 마친 연습은 같은 과를 거듭 복습해도 하나로 세고 풀다 나간 것과 어제 한 것은 세지 않는다`() {
+        val lesson = EarLesson.INTERVAL_THIRD
+        val progresses = mapOf(lesson to passed(daysAgo = 3, daysUntilReview = 0))
+        fun countAfter(vararg sessions: AnsweredSession) = doneDailyTaskCountOf(progresses, sessions.toList(), today, timeZone)
+
+        assertEquals(1, countAfter(session(EarTrainingMode.REVIEW, lesson), session(EarTrainingMode.REVIEW, lesson)))
+        assertEquals(0, countAfter(session(EarTrainingMode.REVIEW, lesson, questionCount = 1), session(EarTrainingMode.REVIEW, lesson, daysAgo = 1)))
+        assertEquals(
+            "복습과 짝과 새 과",
+            3,
+            countAfter(
+                session(EarTrainingMode.REVIEW, lesson),
+                session(EarTrainingMode.CONFUSED_PAIR, lesson),
+                session(EarTrainingMode.LESSON, EarLesson.CHORD_TRIAD),
+            ),
+        )
+    }
+
+    @Test
     fun `복습, 헷갈린 짝, 새 과의 차례로 낸다`() {
         val tasks = tasksOf(
             progresses = mapOf(EarLesson.CHORD_TRIAD to passed(daysAgo = 2, daysUntilReview = -1)),

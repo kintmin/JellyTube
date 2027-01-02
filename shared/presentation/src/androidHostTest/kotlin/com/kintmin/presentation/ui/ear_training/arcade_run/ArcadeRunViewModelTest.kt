@@ -242,6 +242,39 @@ class ArcadeRunViewModelTest {
     }
 
     @Test
+    fun `끝난 판에서는 틀린 문제마다 정답과 고른 답을 그때의 높이로 다시 듣는다`() = runTest(dispatcher) {
+        val viewModel = viewModel(ArcadeGame.CHORD_KIND)
+        listenThrough()
+        val missed = List(ArcadeRun.LIVES) { viewModel.choice.also { answerThrough(viewModel, false) } }
+
+        assertEquals(
+            missed.map { question -> listOf(question.answerIndex, 1 - question.answerIndex).map(question::soundOfChoice) },
+            viewModel.state.misses.map { listOf(it.sounds.answer.sound, it.sounds.chosen.sound) },
+        )
+        val sound = viewModel.state.misses.first().sounds.chosen
+        viewModel.sendIntent(ArcadeRunIntent.OnClickMissedSound(sound))
+        assertEquals(sound.sound.score, playing)
+        assertEquals(sound, viewModel.state.playingMiss)
+        viewModel.sendIntent(ArcadeRunIntent.OnPause)
+        assertNull("화면이 가려졌다", playing)
+        assertNull(viewModel.state.playingMiss)
+    }
+
+    @Test
+    fun `어느 게임에서 틀려도 정답과 고른 답이 다르게 들린다`() = runTest(dispatcher) {
+        ArcadeGame.entries.forEach { game ->
+            val viewModel = viewModel(game)
+            listenThrough()
+
+            answerThrough(viewModel, false)
+
+            val sounds = viewModel.state.misses.single().sounds
+            assertNotEquals("$game", sounds.answer.sound.score, sounds.chosen.sound.score)
+            assertNotEquals("$game", sounds.answer.text, sounds.chosen.text)
+        }
+    }
+
+    @Test
     fun `다시 한 판은 처음부터 시작하고 다른 판으로 기록된다`() = runTest(dispatcher) {
         val viewModel = viewModel()
         listenThrough()
