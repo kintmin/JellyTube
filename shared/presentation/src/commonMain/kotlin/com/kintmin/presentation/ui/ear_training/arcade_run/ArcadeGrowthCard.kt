@@ -1,9 +1,7 @@
 package com.kintmin.presentation.ui.ear_training.arcade_run
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,7 +17,6 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.domain.ear_training.rule.GrowthTimeline
-import com.kintmin.presentation.component.sea_creature.ApproachingCreature
 import com.kintmin.presentation.component.sea_creature.GrowingCreatureTank
 import com.kintmin.presentation.component.sea_creature.GrowthSummary
 
@@ -36,16 +33,13 @@ internal fun ArcadeGrowthCard(timeline: GrowthTimeline, seconds: State<Float>, m
         contentColor = JellyTubeTheme.colors.overlayContent,
     ) {
         Column {
-            Box(modifier = Modifier.fillMaxWidth().height(TANK_HEIGHT)) {
-                GrowingCreatureTank(
-                    modifier = Modifier.fillMaxSize(),
-                    timeline = timeline,
-                    seconds = seconds,
-                    contentPadding = PaddingValues(vertical = 6.dp),
-                    hasWater = false,
-                )
-                ApproachingCreature(timeline.growth)
-            }
+            GrowingCreatureTank(
+                modifier = Modifier.fillMaxWidth().height(TANK_HEIGHT),
+                timeline = timeline,
+                seconds = seconds,
+                contentPadding = PaddingValues(vertical = 6.dp),
+                hasWater = false,
+            )
             GrowthSummary(
                 modifier = Modifier.padding(bottom = 12.dp),
                 timeline = timeline,

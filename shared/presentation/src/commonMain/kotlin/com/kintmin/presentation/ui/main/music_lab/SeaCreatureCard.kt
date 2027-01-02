@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.ear_training.model.PracticeStreak
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
-import com.kintmin.presentation.component.sea_creature.ApproachingCreature
 import com.kintmin.presentation.component.sea_creature.RisingGrownPill
 import com.kintmin.presentation.component.sea_creature.SeaCreatureStatus
 import com.kintmin.presentation.component.sea_creature.SeaCreatureTank
@@ -40,7 +39,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 
 /** 더 높이면 오답노트가 첫 화면 밖으로 밀린다. */
-private const val TANK_RATIO = 2.4f
+private const val TANK_RATIO = 2.8f
 
 /** 돌아온 화면이 자리를 잡은 뒤에 자란다. */
 private val BEFORE_GROWING = 350.milliseconds
@@ -76,7 +75,6 @@ internal fun SeaCreatureCard(
         Box(modifier = Modifier.fillMaxWidth().aspectRatio(TANK_RATIO)) {
             if (growth != null && shownGrowth != null) {
                 SeaCreatureTank(modifier = Modifier.fillMaxSize(), growth = growth)
-                ApproachingCreature(growth)
                 GrownSinceLastVisit(modifier = Modifier.align(BESIDE_CREATURE), growth = growth, shown = shownGrowth)
             }
         }

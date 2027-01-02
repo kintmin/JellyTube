@@ -25,7 +25,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kintmin.designsystem.component.top_app_bar.JellyTubeTopAppBarDefaults
@@ -42,10 +41,6 @@ import com.kintmin.presentation.ui.ear_training.common.waterColorsAt
 import org.koin.compose.viewmodel.koinViewModel
 
 private const val SINK_MILLIS = 600
-
-/** 더 높이면 게임이 모두 첫 화면에 들어가지 않는다. */
-private val SCENE_HEIGHT = 128.dp
-private val LANDSCAPE_SCENE_HEIGHT = 92.dp
 
 @Composable
 fun ArcadeScreen(navigateToBack: () -> Unit, navigateToRun: (ArcadeGame?) -> Unit) {
@@ -103,10 +98,8 @@ fun ArcadeScreen(
             end = innerPadding.calculateEndPadding(layoutDirection),
         )
         val bottomSpace = @Composable { Spacer(Modifier.height(innerPadding.calculateBottomPadding())) }
-        val isLandscape = isLandscapeWindow()
-        val sceneHeight = if (isLandscape) LANDSCAPE_SCENE_HEIGHT else SCENE_HEIGHT
         val hero = @Composable {
-            ArcadeHeroView(data = data, sceneHeight = sceneHeight, onClickSample = { sendIntent(ArcadeIntent.OnClickSample(it)) })
+            ArcadeHeroView(data = data, onClickSample = { sendIntent(ArcadeIntent.OnClickSample(it)) })
         }
         val games = @Composable {
             ArcadeGamesView(
@@ -116,8 +109,8 @@ fun ArcadeScreen(
                 onSelect = { sendIntent(ArcadeIntent.OnSelectGame(it)) },
             )
         }
-        SeaLight(modifier = Modifier.fillMaxWidth().height(innerPadding.calculateTopPadding() + sceneHeight))
-        if (isLandscape) {
+        SeaLight(modifier = Modifier.fillMaxWidth().height(innerPadding.calculateTopPadding() + ARCADE_SCENE_HEIGHT))
+        if (isLandscapeWindow()) {
             Row(modifier = contentModifier) {
                 Column(modifier = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) {
                     hero()

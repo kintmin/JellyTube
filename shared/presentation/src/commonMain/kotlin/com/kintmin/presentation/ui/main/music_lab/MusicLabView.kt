@@ -21,15 +21,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
-import com.kintmin.domain.ear_training.model.ArcadeGame
 import com.kintmin.domain.ear_training.model.EarLesson
 import com.kintmin.domain.ear_training.model.LessonProgress
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.domain.ear_training.model.Training
 import com.kintmin.domain.ear_training.model.TrainingTask
+import com.kintmin.presentation.component.core.card.CardRow
 import com.kintmin.presentation.component.core.card.CardRowDivider
 import com.kintmin.presentation.component.core.card.CardRowGroup
-import com.kintmin.presentation.component.core.card.CardValueRow
 import com.kintmin.presentation.layout.SideColumnWidth
 import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.ui.ear_training.absolute_pitch.ABSOLUTE_PITCH_NAME
@@ -120,14 +119,9 @@ fun MusicLabView(
 private fun PlayGroup(arcadeBest: Int?, onClickStart: () -> Unit, onClickGames: () -> Unit, onClickAbsolutePitch: () -> Unit) {
     CardRowGroup {
         PlayStartRow(title = "아케이드", description = arcadeDescriptionOf(arcadeBest), onClick = onClickStart)
-        CardValueRow(
-            icon = Icons.Rounded.GridView,
-            title = "하나만 골라서",
-            value = "${ArcadeGame.entries.size}가지",
-            onClick = onClickGames,
-        )
+        CardRow(icon = Icons.Rounded.GridView, title = "하나만 골라서", onClick = onClickGames)
         CardRowDivider()
-        CardValueRow(icon = Icons.Rounded.MusicNote, title = ABSOLUTE_PITCH_NAME, onClick = onClickAbsolutePitch)
+        CardRow(icon = Icons.Rounded.MusicNote, title = ABSOLUTE_PITCH_NAME, onClick = onClickAbsolutePitch)
     }
 }
 
@@ -143,9 +137,9 @@ private fun StudyGroup(
     CardRowGroup {
         StudyStartRow(title = "트레이닝", description = training?.startText.orEmpty(), onClick = nextTask?.let { { onClickTask(it) } })
         CardRowDivider()
-        CardValueRow(icon = Icons.Rounded.TableChart, title = COURSE_NAME, value = training?.courseText, onClick = onClickCourse)
+        CardRow(icon = Icons.Rounded.TableChart, title = COURSE_NAME, value = training?.courseText, onClick = onClickCourse)
         CardRowDivider()
-        CardValueRow(icon = Icons.Rounded.EditNote, title = "오답노트", value = training?.noteText, onClick = onClickNote)
+        CardRow(icon = Icons.Rounded.EditNote, title = "오답노트", value = training?.noteText, onClick = onClickNote)
     }
 }
 

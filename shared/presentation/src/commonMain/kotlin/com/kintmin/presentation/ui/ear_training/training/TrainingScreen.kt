@@ -33,9 +33,9 @@ import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.domain.ear_training.model.EarLesson
 import com.kintmin.domain.ear_training.model.EarLessonTrack
 import com.kintmin.domain.ear_training.model.LessonProgress
+import com.kintmin.presentation.component.core.card.CardRow
 import com.kintmin.presentation.component.core.card.CardRowDivider
 import com.kintmin.presentation.component.core.card.CardRowGroup
-import com.kintmin.presentation.component.core.card.CardValueRow
 import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
 import com.kintmin.presentation.ui.ear_training.common.StatisticsRow
 import com.kintmin.presentation.ui.ear_training.custom_practice_list.CUSTOM_PRACTICE_NAME
@@ -98,7 +98,7 @@ fun TrainingScreen(
                 onClickExam = navigateToExam,
             )
             CardRowGroup {
-                CardValueRow(
+                CardRow(
                     icon = Icons.Rounded.Tune,
                     title = CUSTOM_PRACTICE_NAME,
                     value = data.customPracticeCount.takeIf { it > 0 }?.let { "${it}개" },

@@ -32,7 +32,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
@@ -44,18 +43,21 @@ import com.kintmin.presentation.ui.ear_training.arcade_run.AirBubbles
 import com.kintmin.presentation.ui.ear_training.arcade_run.ArcadeSceneView
 import com.kintmin.presentation.ui.ear_training.common.waterCardFill
 
+/** 더 높이면 게임이 모두 첫 화면에 들어가지 않는다. */
+internal val ARCADE_SCENE_HEIGHT = 92.dp
+
 private val PICTURE_SIZE = DpSize(104.dp, 78.dp)
 private val SAMPLE_MIN_HEIGHT = 48.dp
 
 /** 맞혔을 때 커질 자리를 비워 두지 않아도 된다. */
 private const val CREATURE_RATIO = .92f
 
-/** 골라 둔 게임. 높이 [sceneHeight] 의 물속에 생물과 게임의 그림을 나란히 놓고, 그 게임이 묻는 소리를 미리 들려준다. */
+/** 골라 둔 게임. 물속에 생물과 게임의 그림을 나란히 놓고, 그 게임이 묻는 소리를 미리 들려준다. */
 @Composable
-internal fun ArcadeHeroView(data: ArcadeUiState, sceneHeight: Dp, onClickSample: (Int) -> Unit, modifier: Modifier = Modifier) {
+internal fun ArcadeHeroView(data: ArcadeUiState, onClickSample: (Int) -> Unit, modifier: Modifier = Modifier) {
     val best = data.bests[data.selected]
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(modifier = Modifier.fillMaxWidth().height(sceneHeight), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.fillMaxWidth().height(ARCADE_SCENE_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
             ArcadeSceneView(
                 modifier = Modifier.weight(1f).fillMaxHeight(),
                 creature = data.creature,
@@ -80,7 +82,7 @@ internal fun ArcadeHeroView(data: ArcadeUiState, sceneHeight: Dp, onClickSample:
             color = JellyTubeTheme.colors.accentLight,
         )
         Box(
-            modifier = Modifier.padding(horizontal = screenHorizontalMargin, vertical = 8.dp).heightIn(min = SAMPLE_MIN_HEIGHT),
+            modifier = Modifier.padding(horizontal = screenHorizontalMargin, vertical = 12.dp).heightIn(min = SAMPLE_MIN_HEIGHT),
             contentAlignment = Alignment.Center,
         ) {
             if (data.samples.isEmpty()) {
@@ -150,7 +152,6 @@ private fun ArcadeHeroViewPreview() {
     JellyTubeTheme {
         ArcadeHeroView(
             data = ArcadeUiState.of(ArcadeGame.CADENCE).copy(creature = SeaCreature.YOUNG_OCTOPUS, playingSample = 0),
-            sceneHeight = 128.dp,
             onClickSample = {},
         )
     }

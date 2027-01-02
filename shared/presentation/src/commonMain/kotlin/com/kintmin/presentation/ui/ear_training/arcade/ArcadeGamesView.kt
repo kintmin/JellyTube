@@ -37,7 +37,7 @@ import com.kintmin.presentation.ui.ear_training.common.waterAccentFill
 import com.kintmin.presentation.ui.ear_training.common.waterCardFill
 
 private val TILE_MIN_WIDTH = 96.dp
-private val TILE_MIN_HEIGHT = 84.dp
+private val TILE_PADDING = 12.dp
 private val TILE_PICTURE_SIZE = DpSize(38.dp, 28.5.dp)
 
 /** 섞어서 한 판과 게임 아홉. 누르면 고르기만 하고 시작하지 않는다. */
@@ -95,7 +95,7 @@ private fun GameTile(
 @Composable
 private fun MixTileContent(best: Int?) {
     Row(
-        modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 8.dp).clearAndSetSemantics {},
+        modifier = Modifier.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = TILE_PADDING).clearAndSetSemantics {},
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -108,11 +108,7 @@ private fun MixTileContent(best: Int?) {
 @Composable
 private fun GameTileContent(game: ArcadeGame, best: Int?) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .heightIn(min = TILE_MIN_HEIGHT)
-            .padding(start = 10.dp, top = 10.dp, end = 8.dp, bottom = 8.dp)
-            .clearAndSetSemantics {},
+        modifier = Modifier.fillMaxSize().padding(TILE_PADDING).clearAndSetSemantics {},
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Row {
@@ -120,7 +116,7 @@ private fun GameTileContent(game: ArcadeGame, best: Int?) {
             Spacer(Modifier.weight(1f))
             BestDepth(best)
         }
-        Text(modifier = Modifier.padding(top = 4.dp), text = game.title.inTwoLines, style = MaterialTheme.typography.labelLarge)
+        Text(modifier = Modifier.padding(top = 8.dp), text = game.title.inTwoLines, style = MaterialTheme.typography.labelLarge)
     }
 }
 

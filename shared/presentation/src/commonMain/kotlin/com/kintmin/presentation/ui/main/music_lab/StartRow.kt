@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -29,19 +29,16 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.component.core.card.CardRowHorizontalPadding
 import com.kintmin.presentation.component.core.card.CardRowIconGap
 import com.kintmin.presentation.component.core.card.CardRowIconWidth
+import com.kintmin.presentation.component.core.card.CardRowVerticalPadding
 import com.kintmin.presentation.component.sea_creature.SeaLight
 import com.kintmin.presentation.ui.ear_training.common.waterAccentContent
 import com.kintmin.presentation.ui.ear_training.common.waterAccentFill
 import com.kintmin.presentation.ui.ear_training.common.waterColorsAt
-
-private val PLAY_ROW_MIN_HEIGHT = 84.dp
-private val STUDY_ROW_MIN_HEIGHT = 68.dp
 
 /** 놀이 묶음의 첫 줄. 공부와 한눈에 갈리게 물속에 둔다. */
 @Composable
@@ -53,7 +50,6 @@ internal fun PlayStartRow(title: String, description: String, onClick: () -> Uni
                 icon = Icons.Rounded.SportsEsports,
                 title = title,
                 description = description,
-                minHeight = PLAY_ROW_MIN_HEIGHT,
                 onClick = onClick,
                 startMark = { StartMark(isOnWater = true) },
             )
@@ -67,7 +63,6 @@ internal fun StudyStartRow(title: String, description: String, onClick: (() -> U
     icon = Icons.Rounded.School,
     title = title,
     description = description,
-    minHeight = STUDY_ROW_MIN_HEIGHT,
     onClick = onClick,
     startMark = { if (onClick != null) StartMark(isOnWater = false) },
 )
@@ -78,7 +73,6 @@ private fun StartRow(
     icon: ImageVector,
     title: String,
     description: String,
-    minHeight: Dp,
     onClick: (() -> Unit)?,
     startMark: @Composable () -> Unit,
 ) {
@@ -86,8 +80,7 @@ private fun StartRow(
         modifier = Modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .heightIn(min = minHeight)
-            .padding(horizontal = CardRowHorizontalPadding, vertical = 12.dp),
+            .padding(horizontal = CardRowHorizontalPadding, vertical = CardRowVerticalPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(CardRowIconGap),
     ) {
@@ -146,5 +139,5 @@ private fun StartMarkPreview() {
 @Preview
 @Composable
 private fun WaterBackdropPreview() {
-    JellyTubeTheme { WaterBackdrop(modifier = Modifier.fillMaxWidth().heightIn(min = PLAY_ROW_MIN_HEIGHT)) }
+    JellyTubeTheme { WaterBackdrop(modifier = Modifier.fillMaxWidth().height(72.dp)) }
 }
